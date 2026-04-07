@@ -1,0 +1,2875 @@
+<!-- templates/ventas/base_ventas.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Facturación — Caja #{{ caja_actual.numero_caja }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS DE DISEÑO
+============================================================ */
+:root {
+  /* colores */
+  --c-bg:        #0f1117;
+  --c-surface:   #181c27;
+  --c-surface2:  #1e2333;
+  --c-surface3:  #252b3b;
+  --c-border:    #2d3348;
+  --c-border2:   #3a4157;
+
+  --c-blue:      #4f8ef7;
+  --c-blue-d:    #1a3a7a;
+  --c-blue-glow: rgba(79,142,247,.18);
+  --c-green:     #34d399;
+  --c-green-d:   #0d3326;
+  --c-green-glow:rgba(52,211,153,.18);
+  --c-amber:     #fbbf24;
+  --c-amber-d:   #3d2d06;
+  --c-red:       #f87171;
+  --c-red-d:     #3d1515;
+  --c-purple:    #a78bfa;
+
+  --c-text:      #e8ecf4;
+  --c-text2:     #8b93a8;
+  --c-text3:     #4e5670;
+  --c-text4:     #343a50;
+
+  /* tipografía */
+  --f-sans:  'Inter', system-ui, sans-serif;
+  --f-mono:  'JetBrains Mono', monospace;
+
+  /* espacios */
+  --r:     10px;
+  --r-sm:  6px;
+  --r-lg:  16px;
+  --r-xl:  20px;
+
+  /* sombras */
+  --sh:    0 4px 24px rgba(0,0,0,.45);
+  --sh-lg: 0 16px 56px rgba(0,0,0,.65);
+}
+
+/* ============================================================
+   RESET DENTRO DEL SCOPE
+============================================================ */
+.pos-wrap *, .pos-wrap *::before, .pos-wrap *::after {
+  box-sizing: border-box;
+}
+
+.pos-wrap {
+  font-family: var(--f-sans);
+  color: var(--c-text);
+  background: var(--c-bg);
+  /* ocupa toda la ventana menos el navbar del base.html */
+  min-height: calc(100vh - 56px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================================
+   TOPBAR DE CAJA
+============================================================ */
+.pos-topbar {
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  padding: 0 1.5rem;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.topbar-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-weight: 800;
+  font-size: .95rem;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+.topbar-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--c-green);
+  box-shadow: 0 0 8px var(--c-green);
+  flex-shrink: 0;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,100% { box-shadow: 0 0 6px var(--c-green); }
+  50%      { box-shadow: 0 0 14px var(--c-green), 0 0 24px rgba(52,211,153,.35); }
+}
+
+.topbar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: .25rem .7rem;
+  font-size: .75rem;
+  color: var(--c-text2);
+  font-family: var(--f-mono);
+  white-space: nowrap;
+}
+
+.topbar-chip i { color: var(--c-blue); }
+
+.topbar-spacer { flex: 1; }
+
+/* chip cliente en topbar */
+.topbar-cliente {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  background: var(--c-surface2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: .3rem .9rem;
+  font-size: .8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--c-text2);
+}
+
+.topbar-cliente:hover {
+  border-color: var(--c-blue);
+  background: var(--c-surface3);
+  color: var(--c-text);
+}
+
+.topbar-cliente.tiene-cliente {
+  border-color: var(--c-green);
+  color: var(--c-green);
+  background: var(--c-green-d);
+}
+
+.topbar-cliente.sin-cliente {
+  border-color: var(--c-red);
+  color: var(--c-red);
+  background: var(--c-red-d);
+  animation: warn-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes warn-pulse {
+  0%,100% { box-shadow: none; }
+  50%      { box-shadow: 0 0 0 3px rgba(248,113,113,.2); }
+}
+
+.topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .8rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface2);
+  color: var(--c-text2);
+  font-family: var(--f-sans);
+  font-size: .78rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all .15s;
+  white-space: nowrap;
+}
+
+.topbar-btn:hover { border-color: var(--c-blue); color: var(--c-blue); background: var(--c-surface3); text-decoration: none; }
+.topbar-btn.danger:hover { border-color: var(--c-red); color: var(--c-red); }
+
+/* ============================================================
+   LAYOUT PRINCIPAL
+============================================================ */
+.pos-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 0;
+  overflow: hidden;
+  height: calc(100vh - 110px); /* 56px navbar + 54px topbar */
+}
+
+/* ============================================================
+   PANEL IZQUIERDO — PRODUCTOS
+============================================================ */
+.pos-left {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--c-border);
+  background: var(--c-bg);
+}
+
+/* barra búsqueda */
+.search-zone {
+  padding: 1rem 1.25rem;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon-l {
+  position: absolute;
+  left: .9rem;
+  color: var(--c-text3);
+  font-size: 1rem;
+  pointer-events: none;
+  transition: color .2s;
+  z-index: 2;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--c-surface2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r);
+  padding: .72rem 3rem .72rem 2.6rem;
+  font-family: var(--f-mono);
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--c-text);
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.search-input::placeholder { color: var(--c-text3); font-family: var(--f-sans); font-weight: 400; }
+.search-input:focus { border-color: var(--c-blue); box-shadow: 0 0 0 3px var(--c-blue-glow); }
+.search-input:focus ~ .search-icon-l { color: var(--c-blue); }
+
+.search-kbd {
+  position: absolute;
+  right: .75rem;
+  background: var(--c-surface3);
+  border: 1px solid var(--c-border2);
+  border-radius: 4px;
+  padding: .08rem .45rem;
+  font-family: var(--f-mono);
+  font-size: .65rem;
+  color: var(--c-text3);
+  pointer-events: none;
+}
+
+/* dropdown resultados */
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0; right: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  box-shadow: var(--sh-lg);
+  z-index: 300;
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+}
+
+.search-dropdown.show { display: block; animation: dropIn .15s ease; }
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.search-dropdown::-webkit-scrollbar { width: 4px; }
+.search-dropdown::-webkit-scrollbar-thumb { background: var(--c-border2); border-radius: 4px; }
+
+.sr-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--c-border);
+  transition: background .12s;
+}
+
+.sr-item:last-child { border-bottom: none; }
+
+.sr-item:hover, .sr-item.focus {
+  background: var(--c-surface2);
+}
+
+.sr-code {
+  font-family: var(--f-mono);
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--c-blue);
+  background: var(--c-blue-d);
+  padding: .2rem .45rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.sr-info { min-width: 0; }
+
+.sr-name {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sr-cat {
+  font-size: .72rem;
+  color: var(--c-text3);
+  margin-top: .08rem;
+}
+
+.sr-price {
+  font-family: var(--f-mono);
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--c-green);
+  white-space: nowrap;
+}
+
+.sr-stock {
+  font-family: var(--f-mono);
+  font-size: .7rem;
+  font-weight: 600;
+  padding: .18rem .5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.sr-stock.ok     { color: var(--c-green); background: var(--c-green-d); }
+.sr-stock.bajo   { color: var(--c-amber); background: var(--c-amber-d); }
+.sr-stock.agotado{ color: var(--c-red);   background: var(--c-red-d); cursor: not-allowed; }
+
+.search-loading, .search-empty {
+  padding: 1.25rem;
+  text-align: center;
+  font-size: .82rem;
+  color: var(--c-text3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* ============================================================
+   TABLA DE ITEMS DEL CARRITO (panel izquierdo)
+============================================================ */
+.carrito-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.carrito-area::-webkit-scrollbar { width: 4px; }
+.carrito-area::-webkit-scrollbar-thumb { background: var(--c-border2); border-radius: 4px; }
+
+/* cabecera fija de la tabla */
+.carrito-thead {
+  display: grid;
+  grid-template-columns: 1fr 90px 110px 110px 44px;
+  gap: 0;
+  padding: .55rem 1.25rem;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.carrito-thead span {
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--c-text3);
+}
+
+.carrito-thead span:not(:first-child) { text-align: center; }
+.carrito-thead span:last-child { text-align: center; }
+
+/* fila de producto */
+.carrito-row {
+  display: grid;
+  grid-template-columns: 1fr 90px 110px 110px 44px;
+  align-items: center;
+  gap: 0;
+  padding: .7rem 1.25rem;
+  border-bottom: 1px solid var(--c-border);
+  transition: background .12s;
+  animation: rowIn .18s ease both;
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.carrito-row:hover { background: var(--c-surface2); }
+
+.ci-info {}
+
+.ci-codigo {
+  font-family: var(--f-mono);
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--c-blue);
+  margin-bottom: .1rem;
+}
+
+.ci-nombre {
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.ci-exento {
+  font-size: .65rem;
+  font-family: var(--f-mono);
+  color: var(--c-text3);
+  margin-top: .08rem;
+}
+
+.ci-precio {
+  font-family: var(--f-mono);
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--c-text2);
+  text-align: center;
+}
+
+/* controles cantidad */
+.ci-qty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
+
+.qty-btn {
+  width: 26px; height: 26px;
+  border-radius: var(--r-sm);
+  background: var(--c-surface3);
+  border: 1px solid var(--c-border);
+  color: var(--c-text2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: .8rem;
+  transition: all .12s;
+  flex-shrink: 0;
+}
+
+.qty-btn:hover { background: var(--c-blue-d); border-color: var(--c-blue); color: var(--c-blue); }
+
+.qty-input {
+  width: 42px;
+  text-align: center;
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+  font-family: var(--f-mono);
+  font-size: .82rem;
+  font-weight: 600;
+  padding: .22rem 0;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.qty-input:focus { border-color: var(--c-blue); box-shadow: 0 0 0 2px var(--c-blue-glow); }
+
+/* subtotal */
+.ci-subtotal {
+  font-family: var(--f-mono);
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--c-green);
+  text-align: center;
+}
+
+/* botón eliminar */
+.btn-del {
+  width: 30px; height: 30px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--c-text4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: .8rem;
+  margin: auto;
+  transition: all .15s;
+}
+
+.btn-del:hover {
+  background: var(--c-red-d);
+  border-color: var(--c-red);
+  color: var(--c-red);
+}
+
+/* estado vacío */
+.carrito-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: 4rem 2rem;
+  color: var(--c-text3);
+  text-align: center;
+}
+
+.carrito-vacio .vacio-icon {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin-bottom: .5rem;
+}
+
+.carrito-vacio h4 { font-size: 1rem; font-weight: 600; color: var(--c-text2); }
+.carrito-vacio p  { font-size: .83rem; line-height: 1.6; }
+
+.kbd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .75rem;
+  color: var(--c-text3);
+  margin-top: .25rem;
+}
+
+.kbdkey {
+  background: var(--c-surface3);
+  border: 1px solid var(--c-border2);
+  border-bottom: 2px solid var(--c-border2);
+  border-radius: 4px;
+  padding: .06rem .45rem;
+  font-family: var(--f-mono);
+  font-size: .68rem;
+  color: var(--c-text2);
+}
+
+/* ============================================================
+   PANEL DERECHO — RESUMEN Y COBRO
+============================================================ */
+.pos-right {
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+/* cabecera */
+.right-header {
+  padding: .85rem 1.25rem;
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.right-title {
+  font-size: .88rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--c-text);
+}
+
+.right-title i { color: var(--c-blue); }
+
+.items-count {
+  min-width: 20px; height: 20px;
+  border-radius: 10px;
+  background: var(--c-blue);
+  color: white;
+  font-size: .68rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  font-family: var(--f-mono);
+  transition: transform .15s;
+}
+
+.items-count.bump { transform: scale(1.4); }
+
+.btn-vaciar {
+  background: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  color: var(--c-text3);
+  font-size: .73rem;
+  font-family: var(--f-sans);
+  padding: .22rem .6rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  transition: all .15s;
+}
+
+.btn-vaciar:hover { border-color: var(--c-red); color: var(--c-red); }
+
+/* scrollable lista items del resumen */
+.right-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: .5rem 0;
+  min-height: 0;
+}
+
+.right-items::-webkit-scrollbar { width: 3px; }
+.right-items::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 3px; }
+
+.right-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .55rem 1.25rem;
+  border-bottom: 1px solid var(--c-border);
+  gap: .5rem;
+}
+
+.ri-nombre {
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--c-text);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ri-qty {
+  font-family: var(--f-mono);
+  font-size: .72rem;
+  color: var(--c-text3);
+  white-space: nowrap;
+}
+
+.ri-sub {
+  font-family: var(--f-mono);
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+.right-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  color: var(--c-text4);
+  font-size: .82rem;
+}
+
+/* ── TOTALES ── */
+.right-totals {
+  border-top: 1px solid var(--c-border);
+  padding: 1rem 1.25rem;
+  flex-shrink: 0;
+  background: var(--c-surface2);
+}
+
+.tot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .22rem 0;
+  font-size: .8rem;
+  color: var(--c-text2);
+}
+
+.tot-row .tv {
+  font-family: var(--f-mono);
+  font-size: .82rem;
+  color: var(--c-text);
+}
+
+.tot-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: .6rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.tot-total .tl { font-size: .9rem; font-weight: 800; color: var(--c-text); }
+
+.tot-total .ta {
+  font-family: var(--f-mono);
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--c-green);
+  letter-spacing: -.02em;
+}
+
+/* ── BOTONES DE ACCIÓN ── */
+.right-actions {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--c-border);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+
+/* BOTÓN PROCESAR — protagonista */
+.btn-procesar {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #4f8ef7 0%, #1d5fce 100%);
+  color: white;
+  border: none;
+  border-radius: var(--r);
+  font-family: var(--f-sans);
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  transition: filter .2s, transform .15s, box-shadow .2s;
+  box-shadow: 0 6px 24px rgba(79,142,247,.4);
+  letter-spacing: .01em;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-procesar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.12) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.btn-procesar:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(79,142,247,.5);
+}
+
+.btn-procesar:active:not(:disabled) { transform: translateY(0); }
+
+.btn-procesar:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-procesar .bp-label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.btn-procesar .bp-label i { font-size: 1.2rem; }
+
+.btn-procesar .bp-total {
+  font-family: var(--f-mono);
+  font-size: 1rem;
+  opacity: .88;
+  background: rgba(0,0,0,.2);
+  padding: .2rem .55rem;
+  border-radius: 6px;
+}
+
+/* F1 badge */
+.btn-procesar .bp-kbd {
+  font-family: var(--f-mono);
+  font-size: .68rem;
+  opacity: .6;
+  background: rgba(0,0,0,.25);
+  padding: .1rem .4rem;
+  border-radius: 4px;
+}
+
+/* botones secundarios */
+.btn-sec-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+}
+
+.btn-sec {
+  padding: .6rem;
+  border-radius: var(--r-sm);
+  font-family: var(--f-sans);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  transition: all .15s;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface3);
+  color: var(--c-text2);
+}
+
+.btn-sec:hover:not(:disabled) { background: var(--c-surface2); border-color: var(--c-border2); color: var(--c-text); }
+.btn-sec:disabled { opacity: .35; cursor: not-allowed; }
+
+.btn-sec.cancel { border-color: var(--c-red-d); color: var(--c-red); background: var(--c-red-d); }
+.btn-sec.cancel:hover:not(:disabled) { background: var(--c-red); color: white; }
+
+/* atajos mini */
+.shortcuts-bar {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  padding: .5rem 1.25rem .75rem;
+  border-top: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+
+.sc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .7rem;
+  color: var(--c-text3);
+}
+
+.sc-badge .kbdkey { font-size: .63rem; }
+
+/* ============================================================
+   MODALES — base
+============================================================ */
+/* override Bootstrap modal backdrop */
+.modal-backdrop { background: #000; }
+
+.pos-modal .modal-content {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
+  color: var(--c-text);
+  font-family: var(--f-sans);
+  box-shadow: var(--sh-lg);
+}
+
+.pos-modal .modal-header {
+  border-bottom: 1px solid var(--c-border);
+  padding: 1.1rem 1.5rem .9rem;
+}
+
+.pos-modal .modal-title {
+  font-size: .95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.pos-modal .modal-title i { color: var(--c-blue); }
+
+.pos-modal .btn-close { filter: invert(1) brightness(.55); }
+
+.pos-modal .modal-body { padding: 1.25rem 1.5rem; }
+
+.pos-modal .modal-footer {
+  border-top: 1px solid var(--c-border);
+  padding: .9rem 1.5rem;
+  gap: .5rem;
+}
+
+/* campos del modal */
+.mf { margin-bottom: .85rem; }
+.mf:last-child { margin-bottom: 0; }
+
+.mf label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--c-text3);
+  margin-bottom: .35rem;
+}
+
+.mf input, .mf select, .mf textarea {
+  width: 100%;
+  background: var(--c-surface2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+  font-family: var(--f-sans);
+  font-size: .88rem;
+  padding: .6rem .85rem;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.mf input:focus, .mf select:focus {
+  border-color: var(--c-blue);
+  box-shadow: 0 0 0 3px var(--c-blue-glow);
+}
+
+.mf input::placeholder { color: var(--c-text3); }
+.mf select option { background: var(--c-surface2); }
+
+.mf-grid { display: grid; gap: .75rem; }
+.mf-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.mf-grid.cols-13 { grid-template-columns: 1fr 3fr; }
+
+/* botones de modal */
+.mbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .6rem 1.25rem;
+  border-radius: var(--r-sm);
+  font-family: var(--f-sans);
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: filter .15s, transform .12s, box-shadow .15s;
+  white-space: nowrap;
+}
+
+.mbtn:hover  { filter: brightness(1.1); transform: translateY(-1px); }
+.mbtn:active { transform: translateY(0); }
+
+.mbtn-primary { background: var(--c-blue); color: #fff; box-shadow: 0 3px 12px rgba(79,142,247,.3); }
+.mbtn-success { background: var(--c-green); color: #000; box-shadow: 0 3px 12px rgba(52,211,153,.3); }
+.mbtn-danger  { background: var(--c-red);  color: #fff; }
+.mbtn-ghost   { background: var(--c-surface3); color: var(--c-text2); border: 1px solid var(--c-border); }
+.mbtn-ghost:hover { background: var(--c-surface2); color: var(--c-text); filter: none; }
+
+/* ============================================================
+   MODAL CLIENTE — tabs
+============================================================ */
+.cli-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: 1.1rem;
+  gap: 0;
+}
+
+.cli-tab-btn {
+  padding: .55rem 1rem;
+  font-size: .83rem;
+  font-weight: 600;
+  color: var(--c-text3);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  font-family: var(--f-sans);
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: -1px;
+}
+
+.cli-tab-btn:hover { color: var(--c-text2); }
+.cli-tab-btn.active { color: var(--c-blue); border-bottom-color: var(--c-blue); }
+
+/* resultados búsqueda cliente */
+.cli-results {
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  max-height: 210px;
+  overflow-y: auto;
+  display: none;
+  margin-top: .4rem;
+}
+
+.cli-results.show { display: block; }
+.cli-results::-webkit-scrollbar { width: 4px; }
+.cli-results::-webkit-scrollbar-thumb { background: var(--c-border2); border-radius: 4px; }
+
+.cli-result-item {
+  padding: .7rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background .12s;
+}
+
+.cli-result-item:last-child { border-bottom: none; }
+.cli-result-item:hover { background: var(--c-surface3); }
+.cli-result-item.selected { background: var(--c-blue-d); border-left: 3px solid var(--c-blue); }
+
+.clir-nombre { font-size: .86rem; font-weight: 600; color: var(--c-text); }
+.clir-doc    { font-family: var(--f-mono); font-size: .72rem; color: var(--c-blue); margin-top: .1rem; }
+.clir-tel    { font-size: .75rem; color: var(--c-text3); }
+
+/* ============================================================
+   MODAL PAGO — diseño ejecutivo
+============================================================ */
+/* total grande */
+.pago-total-hero {
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  padding: 1.1rem 1.5rem;
+  margin-bottom: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pago-total-hero .pth-label {
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--c-text3);
+  margin-bottom: .15rem;
+}
+
+.pago-total-hero .pth-amount {
+  font-family: var(--f-mono);
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--c-green);
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+
+.pago-total-hero .pth-items {
+  text-align: right;
+  font-size: .75rem;
+  color: var(--c-text3);
+}
+
+.pago-total-hero .pth-items span {
+  font-family: var(--f-mono);
+  color: var(--c-text2);
+}
+
+/* grilla de métodos de pago */
+.metodos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+.metodo-card {
+  background: var(--c-surface2);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r);
+  padding: .85rem .5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all .15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  position: relative;
+}
+
+.metodo-card:hover:not(.disabled) {
+  border-color: var(--c-blue);
+  background: var(--c-blue-d);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(79,142,247,.25);
+}
+
+.metodo-card.active {
+  border-color: var(--c-blue);
+  background: var(--c-blue-d);
+  box-shadow: 0 0 0 3px var(--c-blue-glow);
+}
+
+.metodo-card.disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.metodo-card i {
+  font-size: 1.4rem;
+  color: var(--c-blue);
+}
+
+.metodo-card .mc-nombre {
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--c-text2);
+  line-height: 1.2;
+}
+
+.metodo-card .mc-ref {
+  font-size: .63rem;
+  color: var(--c-text3);
+}
+
+/* campos dinámicos de pago */
+.pago-form-dyn {
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  padding: 1rem 1.1rem;
+  margin-bottom: .9rem;
+  display: none;
+}
+
+.pago-form-dyn.show { display: block; animation: dropIn .15s ease; }
+
+/* monto — muy visible */
+.monto-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.monto-prefix {
+  position: absolute;
+  left: .9rem;
+  font-family: var(--f-mono);
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--c-text3);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.monto-input {
+  width: 100%;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border2);
+  border-radius: var(--r-sm);
+  color: var(--c-green);
+  font-family: var(--f-mono);
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: .6rem .75rem .6rem 2.75rem;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s;
+  letter-spacing: -.02em;
+}
+
+.monto-input:focus {
+  border-color: var(--c-green);
+  box-shadow: 0 0 0 3px var(--c-green-glow);
+}
+
+.monto-input::placeholder { color: var(--c-text4); font-size: 1rem; font-weight: 400; }
+
+/* botón agregar pago */
+.btn-agregar-pago {
+  width: 100%;
+  margin-top: .75rem;
+  padding: .7rem;
+  background: var(--c-blue);
+  color: white;
+  border: none;
+  border-radius: var(--r-sm);
+  font-family: var(--f-sans);
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  transition: filter .15s, transform .12s;
+  box-shadow: 0 3px 12px rgba(79,142,247,.3);
+}
+
+.btn-agregar-pago:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-agregar-pago:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+/* lista de pagos agregados */
+.pagos-lista {
+  list-style: none;
+  margin-bottom: .85rem;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.pago-item-li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--c-surface2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: .55rem .9rem;
+  animation: rowIn .15s ease both;
+}
+
+.pil-metodo { font-size: .82rem; font-weight: 500; color: var(--c-text2); display: flex; align-items: center; gap: .4rem; }
+.pil-metodo i { color: var(--c-blue); }
+.pil-monto  { font-family: var(--f-mono); font-size: .95rem; font-weight: 700; color: var(--c-blue); }
+
+.pil-del {
+  background: none;
+  border: none;
+  color: var(--c-text4);
+  cursor: pointer;
+  font-size: .8rem;
+  padding: .1rem;
+  transition: color .12s;
+}
+
+.pil-del:hover { color: var(--c-red); }
+
+/* caja vuelto / pendiente */
+.caja-estado {
+  border-radius: var(--r-sm);
+  padding: .7rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: .85rem;
+  font-size: .85rem;
+}
+
+.caja-estado.pendiente { background: var(--c-red-d);   border: 1px solid var(--c-red);   }
+.caja-estado.exacto   { background: var(--c-green-d);  border: 1px solid var(--c-green); }
+.caja-estado.vuelto   { background: var(--c-amber-d);  border: 1px solid var(--c-amber); }
+
+.ce-label  { font-weight: 600; }
+.caja-estado.pendiente .ce-label { color: var(--c-red);   }
+.caja-estado.exacto   .ce-label { color: var(--c-green); }
+.caja-estado.vuelto   .ce-label { color: var(--c-amber); }
+
+.ce-amount {
+  font-family: var(--f-mono);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.caja-estado.pendiente .ce-amount { color: var(--c-red);   }
+.caja-estado.exacto   .ce-amount { color: var(--c-green); }
+.caja-estado.vuelto   .ce-amount { color: var(--c-amber); }
+
+/* ============================================================
+   TOAST STACK
+============================================================ */
+.pos-toasts {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  pointer-events: none;
+}
+
+.pos-toast {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem 1rem;
+  border-radius: var(--r);
+  font-family: var(--f-sans);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: var(--sh);
+  animation: toastIn .22s ease both;
+  pointer-events: auto;
+  min-width: 230px;
+  max-width: 340px;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.pos-toast.out { animation: toastOut .2s ease forwards; }
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(18px); }
+}
+
+.pos-toast.success { background: #0d2e18; border: 1px solid var(--c-green); color: var(--c-green); }
+.pos-toast.danger  { background: var(--c-red-d);   border: 1px solid var(--c-red);   color: var(--c-red);   }
+.pos-toast.warning { background: var(--c-amber-d); border: 1px solid var(--c-amber); color: var(--c-amber); }
+.pos-toast.info    { background: var(--c-blue-d);  border: 1px solid var(--c-blue);  color: var(--c-blue);  }
+
+/* ============================================================
+   ALERTA CAJA NO ABIERTA
+============================================================ */
+.alerta-caja {
+  margin: 2rem auto;
+  max-width: 640px;
+  background: var(--c-amber-d);
+  border: 1.5px solid var(--c-amber);
+  border-radius: var(--r-lg);
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.alerta-caja i { font-size: 1.8rem; color: var(--c-amber); flex-shrink: 0; }
+.alerta-caja .ac-body h5 { font-weight: 800; color: var(--c-amber); margin: 0 0 .35rem; }
+.alerta-caja .ac-body p  { font-size: .88rem; color: var(--c-text2); margin: 0; }
+
+.btn-abrir-caja {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .75rem;
+  padding: .55rem 1.25rem;
+  background: var(--c-amber);
+  color: #000;
+  border: none;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+  font-size: .85rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter .15s;
+}
+
+.btn-abrir-caja:hover { filter: brightness(1.1); color: #000; text-decoration: none; }
+
+/* ============================================================
+   SPINNER INLINE
+============================================================ */
+.spin {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.25);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spinR .55s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spinR { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 1100px) {
+  .pos-body {
+    grid-template-columns: 1fr 380px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pos-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pos-left {
+    border-right: none;
+    border-bottom: 2px solid var(--c-border);
+    height: auto;
+  }
+
+  .pos-right { max-height: 55vh; }
+
+  .carrito-thead,
+  .carrito-row {
+    grid-template-columns: 1fr 70px 100px 95px 40px;
+  }
+
+  .ci-nombre { max-width: 150px; }
+
+  .metodos-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 576px) {
+  .pos-topbar { padding: 0 .9rem; gap: .5rem; }
+  .topbar-chip { display: none; }
+
+  .carrito-thead,
+  .carrito-row {
+    grid-template-columns: 1fr 90px 95px 44px;
+  }
+
+  /* ocultar col precio unitario en móvil */
+  .carrito-thead span:nth-child(2),
+  .ci-precio { display: none; }
+
+  .monto-input { font-size: 1.2rem; }
+
+  .pago-total-hero .pth-amount { font-size: 1.7rem; }
+
+  .mf-grid.cols-2 { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pos-wrap">
+
+{% if not puede_facturar %}
+<!-- ── CAJA NO ABIERTA ── -->
+<div style="padding:1.5rem;">
+  <div class="alerta-caja">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div class="ac-body">
+      <h5>Caja no abierta</h5>
+      <p>Debes iniciar una sesión de caja antes de poder facturar.</p>
+      <a href="{% url 'ventas:abrir_caja' %}" class="btn-abrir-caja">
+        <i class="bi bi-box-arrow-in-right"></i> Abrir Caja
+      </a>
+    </div>
+  </div>
+</div>
+
+{% else %}
+
+<!-- ============================================================
+     TOPBAR
+============================================================ -->
+<div class="pos-topbar">
+  <div class="topbar-title">
+    <span class="topbar-dot"></span>
+    Mini Market POS
+  </div>
+
+  <div class="topbar-chip">
+    <i class="bi bi-display"></i>
+    Caja #{{ caja_actual.numero_caja }}
+  </div>
+
+  <div class="topbar-chip">
+    <i class="bi bi-person-badge"></i>
+    {{ user.ficha }}
+  </div>
+
+  <div class="topbar-chip">
+    <i class="bi bi-clock"></i>
+    {{ sesion_caja_activa.fecha_apertura|date:"H:i" }}
+  </div>
+
+  <div class="topbar-spacer"></div>
+
+  <!-- Selector de cliente — destaca siempre -->
+  <button class="topbar-cliente sin-cliente" id="btn_topbar_cliente"
+          data-bs-toggle="modal" data-bs-target="#modalCliente"
+          title="Seleccionar cliente (F3)">
+    <i class="bi bi-person-circle"></i>
+    <span id="topbar_cliente_label">Sin cliente — obligatorio</span>
+    <i class="bi bi-chevron-down" style="font-size:.7rem;opacity:.6;"></i>
+  </button>
+
+  <button class="topbar-btn" onclick="mostrarAtajos()" title="Atajos de teclado">
+    <i class="bi bi-keyboard"></i>
+    <span class="d-none d-sm-inline">Atajos</span>
+  </button>
+
+  <a href="{% url 'ventas:cerrar_caja' %}" class="topbar-btn danger" title="Cerrar sesión de caja">
+    <i class="bi bi-box-arrow-right"></i>
+    <span class="d-none d-md-inline">Cerrar Caja</span>
+  </a>
+</div>
+
+<!-- ============================================================
+     CUERPO PRINCIPAL
+============================================================ -->
+<div class="pos-body">
+
+  <!-- ── PANEL IZQUIERDO ── -->
+  <div class="pos-left">
+
+    <!-- Búsqueda -->
+    <div class="search-zone">
+      <div class="search-wrap">
+        <i class="bi bi-upc-scan search-icon-l"></i>
+        <input type="text"
+               class="search-input"
+               id="busqueda_producto"
+               placeholder="Escanear código de barra o escribir nombre del producto…"
+               autocomplete="off"
+               autofocus>
+        <span class="search-kbd">F1</span>
+        <div class="search-dropdown" id="resultados_busqueda"></div>
+      </div>
+    </div>
+
+    <!-- Encabezado tabla -->
+    <div class="carrito-thead" id="carrito_header" style="display:none;">
+      <span>Producto</span>
+      <span>Precio</span>
+      <span>Cantidad</span>
+      <span>Subtotal</span>
+      <span></span>
+    </div>
+
+    <!-- Área de items -->
+    <div class="carrito-area">
+      <!-- items se insertan aquí -->
+      <div id="carrito_items"></div>
+
+      <!-- vacío -->
+      <div id="carrito_vacio" class="carrito-vacio">
+        <div class="vacio-icon"><i class="bi bi-cart-x"></i></div>
+        <h4>Carrito vacío</h4>
+        <p>Escanea un código o escribe el nombre<br>del producto para comenzar.</p>
+        <div class="kbd-tag">
+          <span class="kbdkey">F1</span> buscar &nbsp;·&nbsp;
+          <span class="kbdkey">F3</span> cliente &nbsp;·&nbsp;
+          <span class="kbdkey">F9</span> cobrar &nbsp;·&nbsp;
+          <span class="kbdkey">?</span> ayuda
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── PANEL DERECHO ── -->
+  <div class="pos-right">
+
+    <!-- Header -->
+    <div class="right-header">
+      <div class="right-title">
+        <i class="bi bi-receipt-cutoff"></i>
+        Resumen
+        <span class="items-count" id="items_count">0</span>
+      </div>
+      <button class="btn-vaciar" id="btn_limpiar_carrito" disabled
+              data-bs-toggle="modal" data-bs-target="#modalConfirmarLimpiar">
+        <i class="bi bi-trash3"></i> Vaciar
+      </button>
+    </div>
+
+    <!-- Lista resumen -->
+    <div class="right-items" id="right_items_list">
+      <div class="right-empty">El carrito está vacío</div>
+    </div>
+
+    <!-- Totales -->
+    <div class="right-totals">
+      <div class="tot-row">
+        <span>Base imponible</span>
+        <span class="tv" id="total_base">Bs. 0.00</span>
+      </div>
+      <div class="tot-row">
+        <span>IVA (16%)</span>
+        <span class="tv" id="total_impuesto">Bs. 0.00</span>
+      </div>
+      <div class="tot-total">
+        <span class="tl">TOTAL</span>
+        <span class="ta" id="total_general">Bs. 0.00</span>
+      </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="right-actions">
+      <button type="button" class="btn-procesar" id="btn_procesar_venta" disabled>
+        <span class="bp-label">
+          <i class="bi bi-check-circle-fill"></i>
+          PROCESAR VENTA
+        </span>
+        <span style="display:flex;align-items:center;gap:.4rem;">
+          <span class="bp-total" id="bp_total_display"></span>
+          <span class="bp-kbd">F9</span>
+        </span>
+      </button>
+
+      <div class="btn-sec-row">
+        <button type="button" class="btn-sec" id="btn_cancelar">
+          <i class="bi bi-x-circle"></i> Cancelar
+          <span class="d-none d-md-inline" style="font-size:.65rem;opacity:.5;">(ESC)</span>
+        </button>
+        <button type="button" class="btn-sec cancel" id="btn_limpiar_2" disabled>
+          <i class="bi bi-trash"></i> Limpiar
+          <span class="d-none d-md-inline" style="font-size:.65rem;opacity:.7;">(F2)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Atajos mini -->
+    <div class="shortcuts-bar">
+      <span class="sc-badge"><span class="kbdkey">F1</span> buscar</span>
+      <span class="sc-badge"><span class="kbdkey">F2</span> limpiar</span>
+      <span class="sc-badge"><span class="kbdkey">F3</span> cliente</span>
+      <span class="sc-badge"><span class="kbdkey">F9</span> cobrar</span>
+      <span class="sc-badge"><span class="kbdkey">?</span> ayuda</span>
+    </div>
+
+  </div><!-- /pos-right -->
+
+</div><!-- /pos-body -->
+
+<!-- input hidden cliente -->
+<input type="hidden" id="cliente_id" value="">
+
+<!-- ============================================================
+     MODAL CLIENTE
+============================================================ -->
+<div class="modal fade pos-modal" id="modalCliente" tabindex="-1" aria-modal="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-people-fill"></i>
+          Cliente
+          <span style="background:var(--c-red-d);color:var(--c-red);font-size:.7rem;padding:.1rem .5rem;border-radius:4px;font-weight:700;margin-left:.3rem;">OBLIGATORIO</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Tabs -->
+        <div class="cli-tabs" id="clienteTabs">
+          <button class="cli-tab-btn active" id="buscar-tab"
+                  onclick="switchTabCliente('buscar')">
+            <i class="bi bi-search"></i> Buscar existente
+          </button>
+          <button class="cli-tab-btn" id="nuevo-tab"
+                  onclick="switchTabCliente('nuevo')">
+            <i class="bi bi-person-plus"></i> Nuevo cliente
+          </button>
+        </div>
+
+        <!-- Panel buscar -->
+        <div id="panel_buscar_cliente">
+          <div class="mf">
+            <label>Buscar por CI/RIF, nombre o teléfono</label>
+            <input type="text" id="busqueda_cliente"
+                   placeholder="Ej: V-12345678 / Juan Pérez / 0412…">
+          </div>
+          <div id="resultados_clientes" class="cli-results"></div>
+          <p id="cli_no_encontrado"
+             style="display:none;font-size:.8rem;color:var(--c-text3);margin-top:.5rem;">
+            No hay resultados. ¿Deseas crear el cliente?
+          </p>
+        </div>
+
+        <!-- Panel nuevo -->
+        <div id="panel_nuevo_cliente" style="display:none;">
+          <form id="form_nuevo_cliente" novalidate>
+            {% csrf_token %}
+            <div class="mf-grid cols-13">
+              <div class="mf">
+                <label>Tipo</label>
+                <select name="tipo_documento" id="nc_tipo">
+                  <option value="V">V</option>
+                  <option value="E">E</option>
+                  <option value="J">J</option>
+                  <option value="G">G</option>
+                </select>
+              </div>
+              <div class="mf">
+                <label>N° Documento *</label>
+                <input type="text" name="documento" placeholder="12345678" required>
+              </div>
+            </div>
+            <div class="mf-grid cols-2">
+              <div class="mf">
+                <label>Nombre *</label>
+                <input type="text" name="nombre" placeholder="Juan" required>
+              </div>
+              <div class="mf">
+                <label>Apellido</label>
+                <input type="text" name="apellido" placeholder="Pérez">
+              </div>
+            </div>
+            <div class="mf-grid cols-2">
+              <div class="mf">
+                <label>Teléfono</label>
+                <input type="tel" name="telefono" placeholder="0412-1234567">
+              </div>
+              <div class="mf">
+                <label>Email</label>
+                <input type="email" name="email" placeholder="juan@correo.com">
+              </div>
+            </div>
+            <div class="mf">
+              <label>Dirección</label>
+              <input type="text" name="direccion" placeholder="Av. Principal, Casa N°…">
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="mbtn mbtn-ghost" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="mbtn mbtn-primary" id="btn_seleccionar_cliente" disabled>
+          <i class="bi bi-check2-circle"></i> Seleccionar
+        </button>
+        <button type="button" class="mbtn mbtn-success" id="btn_guardar_cliente" style="display:none;">
+          <i class="bi bi-floppy2-fill"></i> Guardar y Seleccionar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL PAGO
+============================================================ -->
+<div class="modal fade pos-modal" id="modalMetodoPago" tabindex="-1"
+     aria-modal="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-cash-coin"></i>
+          Registrar Cobro
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Total hero -->
+        <div class="pago-total-hero">
+          <div>
+            <div class="pth-label">Total a cobrar</div>
+            <div class="pth-amount" id="modal_total_pagar">Bs. 0.00</div>
+          </div>
+          <div class="pth-items">
+            <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem;">Desglose</div>
+            <div>Base: <span id="m_base">Bs. 0.00</span></div>
+            <div>IVA: <span id="m_iva">Bs. 0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Métodos -->
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--c-text3);margin-bottom:.6rem;">
+          Selecciona método de pago
+        </div>
+        <div class="metodos-grid" id="lista_metodos_pago"></div>
+
+        <!-- Campos dinámicos -->
+        <div class="pago-form-dyn" id="campos_pago_dinamicos">
+
+          <!-- Monto -->
+          <div id="campo_monto_pago" style="margin-bottom:.75rem;">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c-text3);display:block;margin-bottom:.4rem;">
+              Monto a recibir (Bs.)
+            </label>
+            <div class="monto-wrap">
+              <span class="monto-prefix">Bs.</span>
+              <input type="number" id="monto_pago_especifico" class="monto-input"
+                     step="0.01" min="0.01" placeholder="0.00">
+            </div>
+          </div>
+
+          <!-- Referencia -->
+          <div id="campos_referencia" style="display:none;margin-bottom:.75rem;">
+            <div class="mf">
+              <label>N° Referencia / Aprobación (mín. 6 dígitos)</label>
+              <input type="text" id="referencia_operacion" placeholder="Ej: 123456789">
+            </div>
+          </div>
+
+          <!-- Bancos -->
+          <div id="campos_bancos" style="display:none;margin-bottom:.75rem;">
+            <div class="mf-grid cols-2">
+              <div class="mf">
+                <label>Banco Emisor</label>
+                <input type="text" id="banco_emisor" placeholder="Ej: Banesco">
+              </div>
+              <div class="mf">
+                <label>Banco Receptor</label>
+                <input type="text" id="banco_receptor" placeholder="Ej: Mercantil">
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-agregar-pago" id="btn_agregar_pago" disabled>
+            <i class="bi bi-plus-circle-fill"></i>
+            Agregar Pago
+          </button>
+        </div>
+
+        <!-- Pagos agregados -->
+        <div id="resumen_pagos" style="display:none;">
+          <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--c-text3);margin-bottom:.5rem;">
+            Pagos registrados
+          </div>
+
+          <ul class="pagos-lista" id="lista_pagos_agregados"></ul>
+
+          <!-- Estado: pendiente / exacto / vuelto -->
+          <div class="caja-estado pendiente" id="estado_pago_box">
+            <span class="ce-label" id="estado_pago_label">Pendiente por cubrir</span>
+            <span class="ce-amount" id="estado_pago_amount">Bs. 0.00</span>
+          </div>
+
+          <!-- fila totales resumen -->
+          <div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--c-text2);padding:.1rem 0;">
+            <span>Total pagado:</span>
+            <span style="font-family:var(--f-mono);color:var(--c-text);" id="total_pagado_resumen">Bs. 0.00</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--c-text2);padding:.1rem 0;" id="fila_restante">
+            <span>Restante:</span>
+            <span style="font-family:var(--f-mono);color:var(--c-red);" id="restante_pagar">Bs. 0.00</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.88rem;font-weight:700;padding:.15rem 0;" id="fila_vuelto" style="display:none !important;">
+            <span style="color:var(--c-amber);">💵 Vuelto al cliente:</span>
+            <span style="font-family:var(--f-mono);color:var(--c-amber);font-size:1.05rem;" id="vuelto_calculado">Bs. 0.00</span>
+          </div>
+        </div>
+
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer">
+        <button type="button" class="mbtn mbtn-ghost" data-bs-dismiss="modal">
+          <i class="bi bi-x-circle"></i> Cancelar
+        </button>
+        <button type="button" class="mbtn mbtn-success" id="btn_procesar_con_pagos" style="display:none;font-size:.95rem;padding:.75rem 1.5rem;">
+          <i class="bi bi-check-circle-fill"></i>
+          Confirmar Venta
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL CONFIRMAR LIMPIAR
+============================================================ -->
+<div class="modal fade pos-modal" id="modalConfirmarLimpiar" tabindex="-1" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-trash3" style="color:var(--c-red);"></i>
+          Vaciar carrito
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="font-size:.85rem;color:var(--c-text2);">
+        ¿Eliminar todos los productos del carrito? Esta acción no se puede deshacer.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="mbtn mbtn-ghost" data-bs-dismiss="modal">No, mantener</button>
+        <button type="button" class="mbtn mbtn-danger" id="btn_confirmar_limpiar">
+          <i class="bi bi-trash3"></i> Sí, vaciar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL ATAJOS
+============================================================ -->
+<div class="modal fade pos-modal" id="modalAtajos" tabindex="-1" aria-modal="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-keyboard"></i> Atajos de Teclado</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="padding:1rem 1.5rem;">
+        <style>
+          .atajo-row { display:flex; justify-content:space-between; align-items:center; padding:.38rem 0; border-bottom:1px solid var(--c-border); font-size:.82rem; color:var(--c-text2); }
+          .atajo-row:last-child { border-bottom:none; }
+        </style>
+        <div class="atajo-row"><span>Foco en búsqueda</span><span class="kbdkey">F1</span></div>
+        <div class="atajo-row"><span>Limpiar carrito</span><span class="kbdkey">F2</span></div>
+        <div class="atajo-row"><span>Seleccionar cliente</span><span class="kbdkey">F3</span></div>
+        <div class="atajo-row"><span>Procesar / cobrar</span><span class="kbdkey">F9</span></div>
+        <div class="atajo-row"><span>Cancelar / cerrar</span><span class="kbdkey">ESC</span></div>
+        <div class="atajo-row"><span>Esta ventana</span><span class="kbdkey">?</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+</div><!-- /pos-wrap -->
+
+<!-- Toast stack -->
+<div class="pos-toasts" id="toast_container_pos"></div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// =============================================================================
+// 🛒 VARIABLES GLOBALES — sin modificar nombres ni lógica original
+// =============================================================================
+let carrito = [];
+let clienteSeleccionado = null;
+let pagosAgregados = [];
+let totalFactura = 0;
+let metodoSeleccionado = null;
+let clienteBusquedaDebounce = null;
+
+const API_URLS = {
+    buscar_productos: "{% url 'ventas:api_buscar_productos' %}",
+    agregar_carrito:  "{% url 'ventas:api_agregar_carrito' %}",
+    actualizar_carrito: "{% url 'ventas:api_actualizar_carrito' %}",
+    limpiar_carrito:  "{% url 'ventas:api_limpiar_carrito' %}",
+    procesar_factura: "{% url 'ventas:api_procesar_factura' %}",
+    buscar_cliente:   "{% url 'ventas:api_buscar_cliente' %}",
+    nuevo_cliente:    "{% url 'ventas:nuevo_cliente' %}",
+    eliminar_carrito_base: "/ventas/api/carrito/eliminar/",
+    ticket_factura_base:   "/ventas/factura/"
+};
+
+const metodosPago = [
+    { id: 1, codigo: 'EFECTIVO',      nombre: 'Efectivo',      icono: 'bi-cash-stack',        requiere_ref: false },
+    { id: 2, codigo: 'TARJETA',       nombre: 'Tarjeta',       icono: 'bi-credit-card-2-front',requiere_ref: true  },
+    { id: 3, codigo: 'PAGO_MOVIL',    nombre: 'Pago Móvil',    icono: 'bi-phone-fill',         requiere_ref: true  },
+    { id: 4, codigo: 'TRANSFERENCIA', nombre: 'Transferencia', icono: 'bi-arrow-left-right',   requiere_ref: true  },
+    { id: 5, codigo: 'BIO_PAGO',      nombre: 'Bio Pago',      icono: 'bi-fingerprint',        requiere_ref: true  }
+];
+
+// =============================================================================
+// 🧰 AUXILIARES
+// =============================================================================
+function getCookie(name) {
+    let v = null;
+    if (document.cookie) {
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.startsWith(name + '=')) v = decodeURIComponent(c.slice(name.length + 1));
+        });
+    }
+    return v;
+}
+
+function fmtBs(n) {
+    return 'Bs. ' + Number(n).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getEl(id) { return document.getElementById(id); }
+
+function mostrarToast(mensaje, tipo = 'info', ms = 3200) {
+    const stack = getEl('toast_container_pos');
+    if (!stack) return;
+    const el = document.createElement('div');
+    const iconMap = { success:'bi-check-circle-fill', danger:'bi-x-circle-fill', warning:'bi-exclamation-triangle-fill', info:'bi-info-circle-fill' };
+    const posType = tipo === 'danger' ? 'danger' : tipo;
+    el.className = `pos-toast ${posType}`;
+    el.innerHTML = `<i class="bi ${iconMap[tipo] || iconMap.info}"></i> ${mensaje}`;
+    stack.appendChild(el);
+    setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 220);
+    }, ms);
+}
+
+function mostrarAtajos() {
+    new bootstrap.Modal(getEl('modalAtajos')).show();
+}
+
+// =============================================================================
+// 🛒 RENDER CARRITO
+// =============================================================================
+function actualizarUI() {
+    renderCarritoItems();
+    renderRightPanel();
+    actualizarTotales();
+    actualizarBotones();
+}
+
+function renderCarritoItems() {
+    const container  = getEl('carrito_items');
+    const vacioMsg   = getEl('carrito_vacio');
+    const header     = getEl('carrito_header');
+    if (!container) return;
+
+    if (!carrito || carrito.length === 0) {
+        container.innerHTML = '';
+        if (vacioMsg) vacioMsg.style.display = 'flex';
+        if (header) header.style.display = 'none';
+        return;
+    }
+
+    if (vacioMsg) vacioMsg.style.display = 'none';
+    if (header) header.style.display = 'grid';
+
+    let html = '';
+    carrito.forEach((item, index) => {
+        if (!item) return;
+        html += `
+        <div class="carrito-row">
+          <div class="ci-info">
+            <div class="ci-codigo">${item.codigo_barra || ''}</div>
+            <div class="ci-nombre" title="${item.descripcion || ''}">${item.descripcion || ''}</div>
+            <div class="ci-exento">${item.es_exento ? 'EXENTO' : 'IVA 16%'}</div>
+          </div>
+          <div class="ci-precio">${fmtBs(item.precio_unitario || 0)}</div>
+          <div class="ci-qty">
+            <button class="qty-btn" onclick="window.actualizarCantidad(${index}, ${(item.cantidad||1) - 1})" title="Reducir">
+              <i class="bi bi-dash"></i>
+            </button>
+            <input class="qty-input" type="number" value="${item.cantidad || 1}"
+                   min="1" onchange="window.actualizarCantidad(${index}, this.value)"
+                   onfocus="this.select()">
+            <button class="qty-btn" onclick="window.actualizarCantidad(${index}, ${(item.cantidad||1) + 1})" title="Aumentar">
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
+          <div class="ci-subtotal">${fmtBs(item.subtotal || 0)}</div>
+          <button class="btn-del" onclick="window.eliminarDelCarrito(${index})" title="Eliminar">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>`;
+    });
+    container.innerHTML = html;
+}
+
+function renderRightPanel() {
+    const list = getEl('right_items_list');
+    if (!list) return;
+
+    if (!carrito || carrito.length === 0) {
+        list.innerHTML = '<div class="right-empty">El carrito está vacío</div>';
+        return;
+    }
+
+    list.innerHTML = carrito.map(item => `
+      <div class="right-item">
+        <div class="ri-nombre" title="${item.descripcion}">${item.descripcion}</div>
+        <div class="ri-qty">×${item.cantidad}</div>
+        <div class="ri-sub">${fmtBs(item.subtotal || 0)}</div>
+      </div>`).join('');
+}
+
+function actualizarTotales() {
+    let base = 0, iva = 0;
+    (carrito || []).forEach(item => {
+        if (!item) return;
+        const sub = parseFloat(item.subtotal || 0);
+        base += sub;
+        if (!item.es_exento) iva += sub * 0.16;
+    });
+    const total = base + iva;
+
+    const elBase  = getEl('total_base');
+    const elIva   = getEl('total_impuesto');
+    const elTotal = getEl('total_general');
+    const elBpTotal = getEl('bp_total_display');
+    const elCount = getEl('items_count');
+
+    if (elBase)  elBase.textContent  = fmtBs(base);
+    if (elIva)   elIva.textContent   = fmtBs(iva);
+    if (elTotal) elTotal.textContent = fmtBs(total);
+    if (elBpTotal) elBpTotal.textContent = fmtBs(total);
+
+    const count = (carrito || []).length;
+    if (elCount) {
+        elCount.textContent = count;
+        elCount.classList.add('bump');
+        setTimeout(() => elCount.classList.remove('bump'), 180);
+    }
+}
+
+function actualizarBotones() {
+    const tieneItems   = carrito && carrito.length > 0;
+    const tieneCliente = getEl('cliente_id')?.value;
+    const btnProcesar  = getEl('btn_procesar_venta');
+    const btnLimpiar   = getEl('btn_limpiar_carrito');
+    const btnLimpiar2  = getEl('btn_limpiar_2');
+
+    if (btnProcesar) btnProcesar.disabled = !tieneItems || !tieneCliente;
+    if (btnLimpiar)  btnLimpiar.disabled  = !tieneItems;
+    if (btnLimpiar2) btnLimpiar2.disabled = !tieneItems;
+}
+
+// Storage
+function guardarCarritoEnStorage() {
+    try { localStorage.setItem('carrito_caja', JSON.stringify({ items: carrito, ts: Date.now() })); } catch(e) {}
+}
+
+function cargarCarritoDesdeStorage() {
+    try {
+        const d = localStorage.getItem('carrito_caja');
+        if (d) {
+            const p = JSON.parse(d);
+            carrito = (p.items && Array.isArray(p.items) && Date.now() - p.ts < 7200000) ? p.items : [];
+            if (!p.items) localStorage.removeItem('carrito_caja');
+        } else { carrito = []; }
+    } catch(e) { carrito = []; }
+}
+
+function limpiarCarritoEnStorage() { localStorage.removeItem('carrito_caja'); }
+
+// =============================================================================
+// 🔍 BÚSQUEDA DE PRODUCTOS
+// =============================================================================
+async function buscarProductos(query) {
+    const dd = getEl('resultados_busqueda');
+    if (!dd) return;
+    dd.innerHTML = `<div class="search-loading"><span class="spin"></span>Buscando "${query}"…</div>`;
+    dd.classList.add('show');
+
+    try {
+        const res  = await fetch(`${API_URLS.buscar_productos}?q=${encodeURIComponent(query)}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderResultadosBusqueda(data.resultados || []);
+    } catch(err) {
+        dd.innerHTML = `<div class="search-empty" style="color:var(--c-red);"><i class="bi bi-exclamation-circle" style="font-size:1.5rem;"></i><span>Error al buscar: ${err.message}</span></div>`;
+    }
+}
+
+function renderResultadosBusqueda(productos) {
+    const dd = getEl('resultados_busqueda');
+    if (!dd) return;
+
+    if (!productos.length) {
+        dd.innerHTML = `<div class="search-empty"><i class="bi bi-search" style="font-size:1.5rem;"></i><span>Sin resultados</span></div>`;
+        dd.classList.add('show');
+        return;
+    }
+
+    dd.innerHTML = productos.map(p => {
+        const stockClass = p.stock_actual <= 0 ? 'agotado'
+                         : p.stock_actual <= (p.stock_minimo || 2) ? 'bajo' : 'ok';
+        const stockTxt   = p.stock_actual <= 0 ? 'AGOTADO'
+                         : p.stock_actual <= (p.stock_minimo || 2) ? `BAJO (${p.stock_actual})` : `${p.stock_actual} uds`;
+        const click = p.stock_actual > 0 ? `onclick="window.agregarProductoAlCarrito(${p.id})"` : '';
+        return `
+        <div class="sr-item ${p.stock_actual <= 0 ? 'opacity-50' : ''}" ${click}>
+          <span class="sr-code">${p.codigo_barra}</span>
+          <div class="sr-info">
+            <div class="sr-name">${p.descripcion}</div>
+            <div class="sr-cat">${p.categoria || '—'}</div>
+          </div>
+          <span class="sr-price">${fmtBs(p.precio_venta)}</span>
+          <span class="sr-stock ${stockClass}">${stockTxt}</span>
+        </div>`;
+    }).join('');
+    dd.classList.add('show');
+}
+
+// =============================================================================
+// 👤 CLIENTE
+// =============================================================================
+window.prepararSeleccionCliente = prepararSeleccionCliente;
+window.seleccionarClienteExistente = seleccionarClienteExistente;
+window.buscarClientes = buscarClientes;
+window.guardarNuevoCliente = guardarNuevoCliente;
+
+// switch tabs del modal cliente
+function switchTabCliente(tab) {
+    const btnBuscar = getEl('buscar-tab');
+    const btnNuevo  = getEl('nuevo-tab');
+    const panelB    = getEl('panel_buscar_cliente');
+    const panelN    = getEl('panel_nuevo_cliente');
+    const btnSel    = getEl('btn_seleccionar_cliente');
+    const btnGrd    = getEl('btn_guardar_cliente');
+
+    if (tab === 'buscar') {
+        btnBuscar.classList.add('active');    btnNuevo.classList.remove('active');
+        panelB.style.display = '';           panelN.style.display = 'none';
+        btnSel.style.display = '';           btnGrd.style.display = 'none';
+        setTimeout(() => getEl('busqueda_cliente')?.focus(), 80);
+    } else {
+        btnNuevo.classList.add('active');     btnBuscar.classList.remove('active');
+        panelN.style.display = '';           panelB.style.display = 'none';
+        btnGrd.style.display = '';           btnSel.style.display = 'none';
+    }
+}
+
+async function buscarClientes() {
+    const input = getEl('busqueda_cliente');
+    const query = input?.value.trim() || '';
+    if (query.length < 2) { mostrarToast('Escribe al menos 2 caracteres', 'warning'); return; }
+
+    const resEl  = getEl('resultados_clientes');
+    const noResEl = getEl('cli_no_encontrado');
+
+    try {
+        const res  = await fetch(API_URLS.buscar_cliente + '?q=' + encodeURIComponent(query));
+        const data = await res.json();
+
+        if (data.clientes && data.clientes.length > 0) {
+            if (noResEl) noResEl.style.display = 'none';
+            resEl.innerHTML = data.clientes.map(cli => {
+                const json = encodeURIComponent(JSON.stringify(cli));
+                return `
+                <div class="cli-result-item" onclick="window.prepararSeleccionCliente('${json}')">
+                  <div>
+                    <div class="clir-nombre">${cli.nombre || ''} ${cli.apellido || ''}</div>
+                    <div class="clir-doc">${cli.tipo_documento || ''}-${cli.documento || ''}</div>
+                  </div>
+                  <div class="clir-tel"><i class="bi bi-telephone" style="font-size:.7rem;margin-right:.25rem;"></i>${cli.telefono || ''}</div>
+                </div>`;
+            }).join('');
+            resEl.classList.add('show');
+        } else {
+            resEl.innerHTML = '';
+            resEl.classList.remove('show');
+            if (noResEl) noResEl.style.display = '';
+        }
+    } catch(e) {
+        mostrarToast('Error al buscar clientes', 'danger');
+    }
+}
+
+function prepararSeleccionCliente(clienteStr) {
+    try {
+        const cli = typeof clienteStr === 'string' ? JSON.parse(decodeURIComponent(clienteStr)) : clienteStr;
+        clienteSeleccionado = cli;
+        // highlight
+        getEl('resultados_clientes')?.querySelectorAll('.cli-result-item').forEach(el => el.classList.remove('selected'));
+        event?.currentTarget?.classList.add('selected');
+        const btnSel = getEl('btn_seleccionar_cliente');
+        if (btnSel) btnSel.disabled = false;
+    } catch(e) {
+        mostrarToast('Error al seleccionar', 'danger');
+    }
+}
+
+function seleccionarClienteExistente() {
+    if (!clienteSeleccionado) return;
+    _aplicarCliente(clienteSeleccionado);
+    const m = bootstrap.Modal.getInstance(getEl('modalCliente'));
+    if (m) m.hide();
+    actualizarBotones();
+    mostrarToast('✅ Cliente seleccionado', 'success');
+}
+
+function _aplicarCliente(cli) {
+    const input = getEl('cliente_id');
+    if (input) input.value = cli.id;
+
+    // topbar
+    const label = getEl('topbar_cliente_label');
+    const btn   = getEl('btn_topbar_cliente');
+    if (label) label.textContent = `${cli.tipo_documento || ''}-${cli.documento || ''} · ${cli.nombre || ''} ${cli.apellido || ''}`;
+    if (btn)   { btn.classList.remove('sin-cliente'); btn.classList.add('tiene-cliente'); }
+}
+
+async function guardarNuevoCliente() {
+    const form = getEl('form_nuevo_cliente');
+    if (!form) return;
+    const fd  = new FormData(form);
+    const btn = getEl('btn_guardar_cliente');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Guardando…'; }
+
+    try {
+        const res  = await fetch(API_URLS.nuevo_cliente, {
+            method: 'POST', body: fd,
+            headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+
+        if (data.success && data.cliente) {
+            mostrarToast('✅ Cliente registrado', 'success');
+            clienteSeleccionado = data.cliente;
+            _aplicarCliente(data.cliente);
+            const m = bootstrap.Modal.getInstance(getEl('modalCliente'));
+            if (m) m.hide();
+            form.reset();
+            actualizarBotones();
+        } else {
+            mostrarToast('❌ ' + (data.error || 'Error al registrar'), 'danger');
+        }
+    } catch(e) {
+        mostrarToast('❌ Error de conexión', 'danger');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-floppy2-fill"></i> Guardar y Seleccionar'; }
+    }
+}
+
+function configurarModalCliente() {
+    const inputBusq = getEl('busqueda_cliente');
+    const btnBuscar = getEl('btn_buscar_cliente'); // puede no existir si usamos evento directo
+    const btnSel    = getEl('btn_seleccionar_cliente');
+    const btnGrd    = getEl('btn_guardar_cliente');
+    const modal     = getEl('modalCliente');
+
+    if (inputBusq) {
+        inputBusq.addEventListener('input', e => {
+            clearTimeout(clienteBusquedaDebounce);
+            if (e.target.value.trim().length >= 2)
+                clienteBusquedaDebounce = setTimeout(buscarClientes, 400);
+        });
+        inputBusq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscarClientes(); } });
+    }
+
+    if (btnBuscar) btnBuscar.addEventListener('click', buscarClientes);
+    if (btnSel)    btnSel.addEventListener('click', seleccionarClienteExistente);
+    if (btnGrd)    btnGrd.addEventListener('click', guardarNuevoCliente);
+
+    if (modal) {
+        modal.addEventListener('shown.bs.modal', () => {
+            setTimeout(() => getEl('busqueda_cliente')?.focus(), 100);
+        });
+        modal.addEventListener('hidden.bs.modal', () => {
+            if (inputBusq) inputBusq.value = '';
+            const res = getEl('resultados_clientes');
+            if (res) { res.innerHTML = ''; res.classList.remove('show'); }
+            const noRes = getEl('cli_no_encontrado');
+            if (noRes) noRes.style.display = 'none';
+        });
+    }
+}
+
+// =============================================================================
+// 💳 GESTIÓN DE PAGOS
+// =============================================================================
+function mostrarModalPago() {
+    if (!carrito || carrito.length === 0) { mostrarToast('El carrito está vacío', 'warning'); return; }
+    if (!getEl('cliente_id')?.value) { mostrarToast('⚠️ Selecciona un cliente primero (F3)', 'warning'); return; }
+
+    let base = 0, iva = 0;
+    carrito.forEach(item => {
+        const sub = parseFloat(item.subtotal || 0);
+        base += sub;
+        if (!item.es_exento) iva += sub * 0.16;
+    });
+    totalFactura = +(base + iva).toFixed(2);
+
+    const mTot = getEl('modal_total_pagar');
+    const mBase = getEl('m_base');
+    const mIva  = getEl('m_iva');
+    if (mTot)  mTot.textContent  = fmtBs(totalFactura);
+    if (mBase) mBase.textContent = fmtBs(base);
+    if (mIva)  mIva.textContent  = fmtBs(iva);
+
+    pagosAgregados = [];
+    metodoSeleccionado = null;
+    resetearCamposPago();
+    renderMetodosPago();
+    actualizarResumenPagos();
+
+    new bootstrap.Modal(getEl('modalMetodoPago')).show();
+}
+
+function renderMetodosPago() {
+    const container = getEl('lista_metodos_pago');
+    if (!container) return;
+    const pagado   = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+    const restante = totalFactura - pagado;
+    const completo = restante <= 0.01;
+
+    container.innerHTML = metodosPago.map(m => `
+      <div class="metodo-card ${completo ? 'disabled' : ''}"
+           ${!completo ? `onclick="window.seleccionarMetodoPago(${m.id})"` : ''}
+           id="metodo_card_${m.id}">
+        <i class="bi ${m.icono}"></i>
+        <span class="mc-nombre">${m.nombre}</span>
+        ${m.requiere_ref ? '<span class="mc-ref">Requiere ref.</span>' : ''}
+        ${completo ? '<span style="font-size:.62rem;background:var(--c-surface3);border-radius:4px;padding:.1rem .4rem;color:var(--c-text3);">Completado</span>' : ''}
+      </div>`).join('');
+}
+
+function seleccionarMetodoPago(metodoId) {
+    const metodo = metodosPago.find(m => m.id === metodoId);
+    if (!metodo) return;
+    metodoSeleccionado = metodo;
+
+    // highlight seleccionado
+    document.querySelectorAll('.metodo-card').forEach(c => c.classList.remove('active'));
+    getEl(`metodo_card_${metodoId}`)?.classList.add('active');
+
+    const dynBox = getEl('campos_pago_dinamicos');
+    if (dynBox) dynBox.classList.add('show');
+
+    const pagado   = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+    const restante = +(totalFactura - pagado).toFixed(2);
+
+    const montoEl = getEl('monto_pago_especifico');
+    if (montoEl) {
+        montoEl.value = restante.toFixed(2);
+        setTimeout(() => { montoEl.focus(); montoEl.select(); }, 80);
+    }
+
+    const refBox   = getEl('campos_referencia');
+    const bankBox  = getEl('campos_bancos');
+    const btnAgr   = getEl('btn_agregar_pago');
+
+    if (metodo.requiere_ref) {
+        if (refBox)  refBox.style.display  = '';
+        if (bankBox) bankBox.style.display = '';
+        setTimeout(() => getEl('referencia_operacion')?.focus(), 100);
+    } else {
+        if (refBox)  refBox.style.display  = 'none';
+        if (bankBox) bankBox.style.display = 'none';
+        const refInp = getEl('referencia_operacion');
+        if (refInp) refInp.value = '';
+    }
+
+    if (btnAgr) btnAgr.disabled = false;
+}
+
+// ✅ LÓGICA ORIGINAL PRESERVADA: efectivo puede cubrir de más (vuelto)
+function agregarPago() {
+    if (!metodoSeleccionado) { mostrarToast('Selecciona un método de pago', 'warning'); return; }
+
+    const pagado   = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+    const restante = totalFactura - pagado;
+    const montoInp = getEl('monto_pago_especifico');
+    const monto    = parseFloat(montoInp?.value);
+
+    if (isNaN(monto) || monto <= 0) {
+        mostrarToast('Ingresa un monto válido', 'warning');
+        montoInp?.focus();
+        return;
+    }
+
+    if (metodoSeleccionado.codigo !== 'EFECTIVO' && monto > restante + 0.01) {
+        mostrarToast(`⚠️ ${metodoSeleccionado.nombre} no puede superar ${fmtBs(restante)}`, 'warning');
+        montoInp?.focus();
+        return;
+    }
+
+    const pago = {
+        metodo_id:     metodoSeleccionado.id,
+        metodo_codigo: metodoSeleccionado.codigo,
+        metodo_nombre: metodoSeleccionado.nombre,
+        monto
+    };
+
+    if (metodoSeleccionado.requiere_ref) {
+        const ref = getEl('referencia_operacion')?.value.trim() || '';
+        if (ref.length < 6) {
+            mostrarToast('La referencia debe tener al menos 6 dígitos', 'warning');
+            getEl('referencia_operacion')?.focus();
+            return;
+        }
+        pago.referencia     = ref;
+        pago.banco_emisor   = getEl('banco_emisor')?.value || '';
+        pago.banco_receptor = getEl('banco_receptor')?.value || '';
+    }
+
+    pagosAgregados.push(pago);
+    actualizarResumenPagos();
+    resetearCamposPago();
+
+    const nuevoPagado = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+    const btnProc     = getEl('btn_procesar_con_pagos');
+
+    if (nuevoPagado >= totalFactura - 0.01) {
+        const dynBox = getEl('campos_pago_dinamicos');
+        if (dynBox) dynBox.classList.remove('show');
+        if (btnProc) btnProc.style.display = 'inline-flex';
+        const vuelto = +(nuevoPagado - totalFactura).toFixed(2);
+        if (vuelto > 0.01) mostrarToast(`💵 Vuelto al cliente: ${fmtBs(vuelto)}`, 'warning', 5000);
+    } else {
+        renderMetodosPago();
+    }
+
+    mostrarToast(`✅ Pago ${metodoSeleccionado.nombre} agregado`, 'success');
+}
+
+// ✅ LÓGICA ORIGINAL PRESERVADA: vuelto visible con cssText
+function actualizarResumenPagos() {
+    const resumen  = getEl('resumen_pagos');
+    const lista    = getEl('lista_pagos_agregados');
+    const totPagEl = getEl('total_pagado_resumen');
+    const restEl   = getEl('restante_pagar');
+    const vueltoEl = getEl('vuelto_calculado');
+    const filaVuelto = getEl('fila_vuelto');
+    const estadoBox  = getEl('estado_pago_box');
+    const estadoLbl  = getEl('estado_pago_label');
+    const estadoAmt  = getEl('estado_pago_amount');
+
+    if (!resumen || !lista) return;
+
+    if (pagosAgregados.length === 0) {
+        resumen.style.display = 'none';
+        return;
+    }
+
+    resumen.style.display = '';
+
+    const totalPagado = +pagosAgregados.reduce((s, p) => s + p.monto, 0).toFixed(2);
+    const restante    = +Math.max(0, totalFactura - totalPagado).toFixed(2);
+    const vuelto      = +Math.max(0, totalPagado - totalFactura).toFixed(2);
+
+    lista.innerHTML = pagosAgregados.map((p, i) => {
+        const m = metodosPago.find(x => x.id === p.metodo_id);
+        return `
+        <li class="pago-item-li">
+          <span class="pil-metodo"><i class="bi ${m?.icono || 'bi-cash'}"></i> ${p.metodo_nombre}</span>
+          <span class="pil-monto">${fmtBs(p.monto)}</span>
+          <button class="pil-del" onclick="window.eliminarPago(${i})" title="Quitar"><i class="bi bi-x-lg"></i></button>
+        </li>`;
+    }).join('');
+
+    if (totPagEl) totPagEl.textContent = fmtBs(totalPagado);
+    if (restEl)   restEl.textContent   = fmtBs(restante);
+
+    // estado
+    if (estadoBox && estadoLbl && estadoAmt) {
+        estadoBox.className = 'caja-estado';
+        if (totalPagado < totalFactura - 0.005) {
+            estadoBox.classList.add('pendiente');
+            estadoLbl.textContent = 'Pendiente por cubrir';
+            estadoAmt.textContent = fmtBs(restante);
+        } else if (vuelto > 0.005) {
+            estadoBox.classList.add('vuelto');
+            estadoLbl.textContent = '💵 Vuelto al cliente';
+            estadoAmt.textContent = fmtBs(vuelto);
+        } else {
+            estadoBox.classList.add('exacto');
+            estadoLbl.textContent = '✓ Monto exacto';
+            estadoAmt.textContent = fmtBs(0);
+        }
+    }
+
+    // fila vuelto (compatibilidad original con !important)
+    if (vuelto > 0.01) {
+        if (filaVuelto) filaVuelto.style.cssText = 'display:flex !important;';
+        if (vueltoEl)   vueltoEl.textContent = fmtBs(vuelto);
+    } else {
+        if (filaVuelto) filaVuelto.style.cssText = 'display:none !important;';
+    }
+}
+
+window.eliminarPago = function(index) {
+    pagosAgregados.splice(index, 1);
+    actualizarResumenPagos();
+
+    const pagado   = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+    const btnProc  = getEl('btn_procesar_con_pagos');
+    const dynBox   = getEl('campos_pago_dinamicos');
+
+    if (pagado < totalFactura - 0.01) {
+        if (btnProc) btnProc.style.display = 'none';
+        renderMetodosPago();
+        if (dynBox) dynBox.classList.add('show');
+    } else {
+        renderMetodosPago();
+    }
+};
+
+function resetearCamposPago() {
+    ['referencia_operacion','banco_emisor','banco_receptor','monto_pago_especifico'].forEach(id => {
+        const el = getEl(id); if (el) el.value = '';
+    });
+    const dynBox  = getEl('campos_pago_dinamicos');
+    const refBox  = getEl('campos_referencia');
+    const bankBox = getEl('campos_bancos');
+    const btnAgr  = getEl('btn_agregar_pago');
+    if (dynBox)  dynBox.classList.remove('show');
+    if (refBox)  refBox.style.display = 'none';
+    if (bankBox) bankBox.style.display = 'none';
+    if (btnAgr)  btnAgr.disabled = true;
+    metodoSeleccionado = null;
+    document.querySelectorAll('.metodo-card').forEach(c => c.classList.remove('active'));
+}
+
+async function procesarFacturaConPagos() {
+    const btn = getEl('btn_procesar_con_pagos');
+    if (!btn) return;
+    const clienteId = getEl('cliente_id')?.value;
+    if (!clienteId) { mostrarToast('Error: sin cliente', 'danger'); return; }
+
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Procesando…';
+
+    try {
+        const pagado = pagosAgregados.reduce((s, p) => s + p.monto, 0);
+        if (pagado < totalFactura - 0.01) throw new Error('El pago no cubre el total');
+
+        const payload = {
+            items: carrito.map(item => ({
+                producto_id:    item.producto_id,
+                cantidad:       item.cantidad,
+                precio_unitario: item.precio_unitario
+            })),
+            cliente_id: clienteId,
+            numero_control: Date.now().toString().slice(-8),
+            pagos: pagosAgregados.map(p => ({
+                metodo_pago_id:       p.metodo_id,
+                monto_pagado:         p.monto,
+                referencia_operacion: p.referencia || null,
+                banco_emisor:         p.banco_emisor || null,
+                banco_receptor:       p.banco_receptor || null
+            }))
+        };
+
+        const res  = await fetch(API_URLS.procesar_factura, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            mostrarToast('✅ Venta procesada correctamente', 'success', 3000);
+            if (data.vuelto && data.vuelto > 0)
+                mostrarToast(`💵 Vuelto: ${fmtBs(data.vuelto)}`, 'warning', 5000);
+
+            carrito = []; pagosAgregados = [];
+            limpiarCarritoEnStorage();
+            actualizarUI();
+
+            const m = bootstrap.Modal.getInstance(getEl('modalMetodoPago'));
+            if (m) m.hide();
+
+            setTimeout(() => {
+                window.open(`${API_URLS.ticket_factura_base}${data.factura_id}/ticket/`, '_blank');
+                location.reload();
+            }, 1500);
+        } else {
+            throw new Error(data.error || 'Error al procesar');
+        }
+    } catch(err) {
+        mostrarToast('❌ ' + err.message, 'danger');
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
+}
+
+// =============================================================================
+// 🛒 API DEL CARRITO — mismos nombres de función que el original
+// =============================================================================
+window.agregarProductoAlCarrito = async function(productoId, cantidad = 1) {
+    const inp = getEl('busqueda_producto');
+    const dd  = getEl('resultados_busqueda');
+    try {
+        const res  = await fetch(API_URLS.agregar_carrito, {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'X-CSRFToken':getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest' },
+            body: JSON.stringify({ producto_id: productoId, cantidad })
+        });
+        const data = await res.json();
+        if (data.success) {
+            carrito = data.carrito || [];
+            guardarCarritoEnStorage();
+            actualizarUI();
+            if (inp) { inp.value = ''; inp.focus(); }
+            if (dd)  { dd.innerHTML = ''; dd.classList.remove('show'); }
+            mostrarToast('✅ Producto agregado', 'success', 1500);
+        } else {
+            mostrarToast('❌ ' + (data.error || 'Error al agregar'), 'danger');
+        }
+    } catch(e) {
+        mostrarToast('❌ Error de conexión', 'danger');
+    }
+};
+
+window.eliminarDelCarrito = async function(index) {
+    try {
+        const res  = await fetch(API_URLS.eliminar_carrito_base + index + '/', {
+            method: 'DELETE',
+            headers: { 'X-CSRFToken':getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (data.success) {
+            carrito = data.carrito || [];
+            guardarCarritoEnStorage();
+            actualizarUI();
+        }
+    } catch(e) { mostrarToast('❌ Error al eliminar', 'danger'); }
+};
+
+window.actualizarCantidad = async function(index, nuevaCantidad) {
+    const cantidad = parseInt(nuevaCantidad) || 1;
+    if (cantidad < 1) { window.eliminarDelCarrito(index); return; }
+    try {
+        const res  = await fetch(API_URLS.actualizar_carrito, {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'X-CSRFToken':getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest' },
+            body: JSON.stringify({ index, cantidad })
+        });
+        const data = await res.json();
+        if (data.success) {
+            carrito = data.carrito || [];
+            guardarCarritoEnStorage();
+            actualizarUI();
+        } else {
+            mostrarToast('❌ ' + (data.error || 'Error'), 'danger');
+        }
+    } catch(e) { mostrarToast('❌ Error de conexión', 'danger'); }
+};
+
+window.limpiarCarrito = async function() {
+    try {
+        const res  = await fetch(API_URLS.limpiar_carrito, {
+            method: 'POST',
+            headers: { 'X-CSRFToken':getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (data.success) {
+            carrito = []; pagosAgregados = [];
+            limpiarCarritoEnStorage();
+            actualizarUI();
+            mostrarToast('🗑️ Carrito vaciado', 'info');
+        }
+    } catch(e) { mostrarToast('❌ Error al vaciar', 'danger'); }
+};
+
+// exponer globales
+window.prepararSeleccionCliente = prepararSeleccionCliente;
+window.seleccionarClienteExistente = seleccionarClienteExistente;
+window.buscarClientes = buscarClientes;
+window.guardarNuevoCliente = guardarNuevoCliente;
+window.seleccionarMetodoPago = seleccionarMetodoPago;
+window.agregarPago = agregarPago;
+window.procesarFacturaConPagos = procesarFacturaConPagos;
+
+// =============================================================================
+// 🚀 INICIALIZACIÓN
+// =============================================================================
+document.addEventListener('DOMContentLoaded', function () {
+
+    cargarCarritoDesdeStorage();
+    actualizarUI();
+
+    // ── Búsqueda de productos ──
+    const inp  = getEl('busqueda_producto');
+    const dd   = getEl('resultados_busqueda');
+    let debT;
+
+    if (inp) {
+        inp.addEventListener('input', e => {
+            clearTimeout(debT);
+            const q = e.target.value.trim();
+            if (q.length >= 2) debT = setTimeout(() => buscarProductos(q), 280);
+            else { if (dd) { dd.innerHTML = ''; dd.classList.remove('show'); } }
+        });
+
+        inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const q = inp.value.trim();
+                if (q.length >= 2) buscarProductos(q);
+            }
+            if (e.key === 'Escape') {
+                if (dd) { dd.innerHTML = ''; dd.classList.remove('show'); }
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (dd && !inp.contains(e.target) && !dd.contains(e.target)) {
+                dd.innerHTML = ''; dd.classList.remove('show');
+            }
+        });
+    }
+
+    // ── Botón buscar ──
+    const btnBuscar = getEl('btn_buscar');
+    if (btnBuscar) btnBuscar.addEventListener('click', () => {
+        const q = inp?.value.trim() || '';
+        if (q.length >= 2) buscarProductos(q);
+    });
+
+    // ── Modal cliente ──
+    configurarModalCliente();
+
+    // ── Btn procesar venta ──
+    getEl('btn_procesar_venta')?.addEventListener('click', e => {
+        e.preventDefault();
+        mostrarModalPago();
+    });
+
+    // ── Btn vaciar (header carrito) ──
+    getEl('btn_confirmar_limpiar')?.addEventListener('click', async () => {
+        await window.limpiarCarrito();
+        bootstrap.Modal.getInstance(getEl('modalConfirmarLimpiar'))?.hide();
+    });
+
+    // ── Btn limpiar secundario ──
+    getEl('btn_limpiar_2')?.addEventListener('click', () => {
+        if (carrito && carrito.length > 0)
+            new bootstrap.Modal(getEl('modalConfirmarLimpiar')).show();
+    });
+
+    // ── Btn cancelar ──
+    getEl('btn_cancelar')?.addEventListener('click', () => {
+        if (confirm('¿Cancelar la venta actual?')) location.reload();
+    });
+
+    // ── Btn agregar pago ──
+    getEl('btn_agregar_pago')?.addEventListener('click', agregarPago);
+
+    // ── Enter en monto dispara agregar pago ──
+    getEl('monto_pago_especifico')?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); agregarPago(); }
+    });
+
+    // ── Btn procesar con pagos ──
+    getEl('btn_procesar_con_pagos')?.addEventListener('click', procesarFacturaConPagos);
+
+    // ── Atajos de teclado ──
+    document.addEventListener('keydown', function (e) {
+        const inInput = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+
+        if (e.key === 'F1') {
+            e.preventDefault();
+            inp?.focus(); inp?.select();
+            return;
+        }
+        if (e.key === 'F2') {
+            e.preventDefault();
+            if (carrito?.length) new bootstrap.Modal(getEl('modalConfirmarLimpiar')).show();
+            return;
+        }
+        if (e.key === 'F3') {
+            e.preventDefault();
+            new bootstrap.Modal(getEl('modalCliente')).show();
+            return;
+        }
+        if (e.key === 'F9') {
+            e.preventDefault();
+            mostrarModalPago();
+            return;
+        }
+        if (!inInput && e.key === '?') {
+            e.preventDefault();
+            mostrarAtajos();
+            return;
+        }
+        if (e.key === 'Escape') {
+            const modales = document.querySelectorAll('.modal.show');
+            if (modales.length > 0) {
+                const m = bootstrap.Modal.getInstance(modales[modales.length - 1]);
+                if (m) m.hide();
+            } else if (!inInput && confirm('¿Cancelar la venta actual?')) {
+                location.reload();
+            }
+        }
+    });
+
+});
+</script>
+{% endblock %} 

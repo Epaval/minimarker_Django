@@ -1,0 +1,380 @@
+<!-- templates/ventas/tickets/factura_ticket.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket #{{ factura.numero_factura }}</title>
+    <style>
+        /* =================================================================== */
+        /* ESTILOS PARA IMPRESORA TÉRMICA 80mm */
+        /* =================================================================== */
+        @media print {
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+                font-family: 'Courier New', monospace;
+                font-size: 9pt;
+                line-height: 1.2;
+                width: 72mm; /* Margen de seguridad */
+            }
+            .no-print { display: none !important; }
+            .ticket { width: 100%; }
+        }
+        
+        /* Estilos para pantalla */
+        body {
+            font-family: 'Courier New', monospace;
+            font-size: 10pt;
+            line-height: 1.3;
+            background: #f5f5f5;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .ticket {
+            width: 72mm;
+            background: white;
+            padding: 5mm;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        /* =================================================================== */
+        /* COMPONENTES DEL TICKET */
+        /* =================================================================== */
+        .header {
+            text-align: center;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+        }
+        
+        .empresa-nombre {
+            font-weight: bold;
+            font-size: 11pt;
+            margin: 0;
+        }
+        
+        .empresa-rif {
+            margin: 2px 0;
+            font-size: 9pt;
+        }
+        
+        .empresa-datos {
+            font-size: 8pt;
+            margin: 2px 0;
+        }
+        
+        .factura-info {
+            border-bottom: 1px dashed #000;
+            padding: 5px 0;
+            margin: 5px 0;
+            font-size: 9pt;
+        }
+        
+        .factura-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2px 0;
+        }
+        
+        .cliente-info {
+            border-bottom: 1px dashed #000;
+            padding: 5px 0;
+            margin: 5px 0;
+            font-size: 9pt;
+        }
+        
+        .items-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            border-bottom: 1px solid #000;
+            padding: 3px 0;
+            margin: 5px 0;
+            font-size: 9pt;
+        }
+        
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 9pt;
+        }
+        
+        .item-cantidad {
+            width: 15%;
+            text-align: right;
+        }
+        
+        .item-descripcion {
+            width: 50%;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .item-precio {
+            width: 20%;
+            text-align: right;
+        }
+        
+        .item-subtotal {
+            width: 15%;
+            text-align: right;
+            font-weight: bold;
+        }
+        
+        .totales {
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            padding: 5px 0;
+            margin: 5px 0;
+            font-size: 9pt;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2px 0;
+        }
+        
+        .total-row.grande {
+            font-size: 11pt;
+            font-weight: bold;
+            margin-top: 5px;
+            padding-top: 3px;
+            border-top: 1px dashed #000;
+        }
+        
+        .pagos-info {
+            border-bottom: 1px dashed #000;
+            padding: 5px 0;
+            margin: 5px 0;
+            font-size: 9pt;
+        }
+        
+        .pago-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2px 0;
+        }
+        
+        .vuelto-row {
+            font-weight: bold;
+            color: #006600;
+        }
+        
+        .footer {
+            text-align: center;
+            padding-top: 5px;
+            font-size: 8pt;
+        }
+        
+        .codigo-barras {
+            text-align: center;
+            margin: 5px 0;
+            font-family: monospace;
+            font-size: 8pt;
+            letter-spacing: 2px;
+        }
+        
+        .mensaje-final {
+            text-align: center;
+            margin-top: 5px;
+            font-size: 8pt;
+            font-style: italic;
+        }
+        
+        /* Botones de acción (solo pantalla) */
+        .acciones {
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            margin: 5px;
+            background: #0d6efd;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 10pt;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn:hover { background: #0b5ed7; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5c636a; }
+    </style>
+</head>
+<body>
+    
+    <!-- Ticket Principal -->
+    <div class="ticket">
+        
+        <!-- Header: Datos de la Empresa -->
+        <div class="header">
+            <p class="empresa-nombre">{{ empresa.nombre }}</p>
+            <p class="empresa-rif">RIF: {{ empresa.rif }}</p>
+            <p class="empresa-datos">{{ empresa.direccion }}</p>
+            <p class="empresa-datos">Tel: {{ empresa.telefono }}</p>
+            <p class="empresa-datos">{{ empresa.correo }}</p>
+        </div>
+        
+        <!-- Info de la Factura -->
+        <div class="factura-info">
+            <div class="factura-info-row">
+                <span>Factura:</span>
+                <strong>{{ factura.numero_factura }}</strong>
+            </div>
+            <div class="factura-info-row">
+                <span>Nro. Control:</span>
+                <strong>{{ factura.numero_control }}</strong>
+            </div>
+            <div class="factura-info-row">
+                <span>Fecha:</span>
+                <span>{{ factura.fecha_registro|date:"d/m/Y H:i:s" }}</span>
+            </div>
+            <div class="factura-info-row">
+                <span>Caja:</span>
+                <span>#{{ factura.caja.numero_caja }}</span>
+            </div>
+            <div class="factura-info-row">
+                <span>Cajero:</span>
+                <span>{{ factura.empleado.ficha }}</span>
+            </div>
+        </div>
+        
+        <!-- Info del Cliente -->
+        <div class="cliente-info">
+            <div class="factura-info-row">
+                <span>Cliente:</span>
+                <strong>
+                    {% if factura.cliente %}
+                        {{ factura.cliente.tipo_documento }} {{ factura.cliente.documento }}
+                    {% else %}
+                        Público General
+                    {% endif %}
+                </strong>
+            </div>
+            {% if factura.cliente %}
+            <div class="factura-info-row">
+                <span></span>
+                <span>{{ factura.cliente.nombre }} {{ factura.cliente.apellido|default:'' }}</span>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Items de la Factura -->
+        <div class="items-header">
+            <span class="item-cantidad">Cant</span>
+            <span class="item-descripcion">Descripción</span>
+            <span class="item-precio">P.Unit</span>
+            <span class="item-subtotal">Subtotal</span>
+        </div>
+        
+        {% for detalle in factura.detalles.all %}
+        <div class="item-row">
+            <span class="item-cantidad">{{ detalle.cantidad }}</span>
+            <span class="item-descripcion" title="{{ detalle.producto.descripcion }}">
+                {{ detalle.producto.descripcion|truncatechars:25 }}
+            </span>
+            <span class="item-precio">{{ detalle.precio_unitario|floatformat:2 }}</span>
+            <span class="item-subtotal">{{ detalle.subtotal|floatformat:2 }}</span>
+        </div>
+        {% endfor %}
+        
+        <!-- Totales -->
+        <div class="totales">
+            <div class="total-row">
+                <span>Base Imponible:</span>
+                <span>Bs. {{ factura.base_imponible|floatformat:2 }}</span>
+            </div>
+            <div class="total-row">
+                <span>IVA (16%):</span>
+                <span>Bs. {{ factura.monto_impuesto|floatformat:2 }}</span>
+            </div>
+            <div class="total-row grande">
+                <span>TOTAL:</span>
+                <span>Bs. {{ factura.monto_total|floatformat:2 }}</span>
+            </div>
+        </div>
+        
+        <!-- Métodos de Pago -->
+        {% if factura.pagos.exists %}
+        <div class="pagos-info">
+            <strong>Métodos de Pago:</strong>
+            {% for pago in factura.pagos.all %}
+            <div class="pago-row">
+                <span>{{ pago.metodo_pago.nombre }}:</span>
+                <span>Bs. {{ pago.monto_pagado|floatformat:2 }}
+                    {% if pago.referencia_operacion %}
+                        (***{{ pago.referencia_corta }})
+                    {% endif %}
+                </span>
+            </div>
+            {% endfor %}
+            
+            {% if factura.vuelto > 0 %}
+            <div class="pago-row vuelto-row">
+                <span>Vuelto:</span>
+                <span>Bs. {{ factura.vuelto|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Código de Barras / Número de Factura -->
+        <div class="codigo-barras">
+            *{{ factura.numero_factura }}*<br>
+            {{ factura.numero_control }}
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p>¡Gracias por su compra!</p>
+            <p>Documento fiscal válido</p>
+            <p>{{ factura.fecha_registro|date:"d/m/Y" }}</p>
+        </div>
+        
+        <!-- Mensaje Final -->
+        <p class="mensaje-final">
+            * Este ticket es su comprobante de pago *
+        </p>
+        
+    </div>
+    
+    <!-- Botones de Acción (Solo Pantalla) -->
+    <div class="acciones no-print">
+        <button class="btn" onclick="window.print()">
+            🖨️ Imprimir Ticket
+        </button>
+        <a href="{% url 'ventas:facturar' %}" class="btn btn-secondary">
+            ← Nueva Factura
+        </a>
+    </div>
+    
+    <!-- Script para auto-imprimir (opcional) -->
+    <script>
+          
+         window.addEventListener('load', function() {
+            setTimeout(() => window.print(), 500);
+         });
+        
+       
+         window.addEventListener('afterprint', function() {
+             setTimeout(() => window.close(), 1000);
+         });
+    </script>
+    
+</body>
+</html>

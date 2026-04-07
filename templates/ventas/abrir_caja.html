@@ -1,0 +1,801 @@
+<!-- templates/ventas/abrir_caja.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Abrir Caja - Mini Market{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================================
+   VARIABLES
+================================================================ */
+:root {
+    --blue:       #2563eb;
+    --blue-dark:  #1d4ed8;
+    --blue-glow:  rgba(37,99,235,.2);
+    --blue-soft:  #eff4ff;
+    --green:      #059669;
+    --green-soft: #f0fdf4;
+    --green-mid:  #bbf7d0;
+    --amber-soft: #fffbeb;
+    --amber-mid:  #fed7aa;
+    --ink:        #0f172a;
+    --ink-2:      #334155;
+    --ink-3:      #64748b;
+    --ink-4:      #94a3b8;
+    --border:     #e2e8f0;
+    --surface:    #ffffff;
+    --bg:         #f1f5f9;
+    --radius:     14px;
+    --radius-sm:  8px;
+    --radius-lg:  20px;
+    --shadow-sm:  0 1px 4px rgba(15,23,42,.06);
+    --shadow:     0 4px 20px rgba(15,23,42,.09), 0 1px 4px rgba(15,23,42,.04);
+    --shadow-lg:  0 16px 48px rgba(15,23,42,.14), 0 4px 12px rgba(15,23,42,.06);
+    --font:       'DM Sans', system-ui, sans-serif;
+    --mono:       'DM Mono', monospace;
+}
+
+/* ================================================================
+   LAYOUT
+================================================================ */
+.caja-page {
+    font-family: var(--font);
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+}
+
+.caja-shell {
+    width: 100%;
+    max-width: 480px;
+    animation: fadeUp .45s ease both;
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ================================================================
+   HERO
+================================================================ */
+.caja-hero {
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.caja-icon-wrap {
+    width: 68px; height: 68px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--blue), #4f46e5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: white;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 24px rgba(37,99,235,.35);
+    position: relative;
+}
+
+.caja-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 22px;
+    border: 2px dashed rgba(37,99,235,.3);
+    animation: spinSlow 12s linear infinite;
+}
+
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+
+.caja-hero h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -.02em;
+    margin-bottom: .3rem;
+}
+
+.caja-hero p { font-size: .85rem; color: var(--ink-4); }
+
+/* ================================================================
+   CARD
+================================================================ */
+.caja-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.caja-card-header {
+    background: linear-gradient(135deg, var(--ink) 0%, #1e3a8a 100%);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    color: white;
+}
+
+.caja-card-header i { font-size: 1rem; color: #93c5fd; }
+
+.caja-card-header span {
+    font-size: .88rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+}
+
+.caja-card-body { padding: 1.75rem; }
+
+/* ================================================================
+   MENSAJES
+================================================================ */
+.msg-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    padding: .8rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: .82rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid;
+    animation: fadeUp .3s ease both;
+}
+
+.msg-alert.danger  { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.msg-alert.warning { background: var(--amber-soft); border-color: var(--amber-mid); color: #92400e; }
+.msg-alert.success { background: var(--green-soft); border-color: var(--green-mid); color: #166534; }
+.msg-alert.info    { background: var(--blue-soft); border-color: #bfcffe; color: #1e40af; }
+.msg-alert i { flex-shrink: 0; margin-top: .05rem; }
+.msg-alert .btn-close { margin-left: auto; font-size: .6rem; opacity: .6; }
+
+/* ================================================================
+   CAMPOS
+================================================================ */
+.field-group { margin-bottom: 1.3rem; }
+
+.field-label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: .5rem;
+}
+
+.field-label i { color: var(--blue); font-size: .85rem; }
+
+.field-hint {
+    font-size: .74rem;
+    color: var(--ink-4);
+    margin-top: .35rem;
+    font-family: var(--mono);
+}
+
+/* select */
+.select-wrap { position: relative; }
+
+.select-wrap select {
+    width: 100%;
+    padding: .75rem 2.5rem .75rem 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: .9rem;
+    color: var(--ink);
+    background: var(--surface);
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.select-wrap select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-glow);
+}
+
+.select-wrap::after {
+    content: '\F282';
+    font-family: 'Bootstrap-Icons';
+    position: absolute;
+    right: .9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-4);
+    pointer-events: none;
+    font-size: .9rem;
+}
+
+/* monto */
+.monto-wrap {
+    display: flex;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.monto-wrap:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-glow);
+}
+
+.monto-prefix {
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    background: var(--bg);
+    border-right: 1.5px solid var(--border);
+    font-family: var(--mono);
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--ink-3);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.monto-wrap input {
+    flex: 1;
+    padding: .75rem 1rem;
+    border: none;
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    outline: none;
+    min-width: 0;
+}
+
+.monto-wrap input::placeholder { color: var(--ink-4); font-weight: 400; }
+
+/* ================================================================
+   INFO BOX
+================================================================ */
+.info-box {
+    background: var(--blue-soft);
+    border: 1px solid #bfcffe;
+    border-radius: var(--radius-sm);
+    padding: .9rem 1rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+}
+
+.info-box i { color: var(--blue); font-size: 1rem; flex-shrink: 0; margin-top: .05rem; }
+
+.info-box-content {
+    font-size: .78rem;
+    color: #1e40af;
+    line-height: 1.5;
+}
+
+.info-box-content strong {
+    display: block;
+    font-weight: 700;
+    margin-bottom: .3rem;
+    font-size: .8rem;
+}
+
+.info-box-content ul { margin: 0; padding-left: 1.1rem; }
+.info-box-content ul li { margin-bottom: .15rem; }
+
+/* ================================================================
+   BOTONES
+================================================================ */
+.btn-primary-custom {
+    width: 100%;
+    padding: .85rem 1rem;
+    background: linear-gradient(135deg, var(--blue), #4f46e5);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    transition: filter .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 4px 14px rgba(37,99,235,.3);
+    margin-bottom: .75rem;
+    text-decoration: none;
+}
+
+.btn-primary-custom:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(37,99,235,.38);
+    color: white;
+    text-decoration: none;
+}
+
+.btn-primary-custom:active { transform: translateY(0); filter: brightness(.97); }
+
+.btn-secondary-custom {
+    width: 100%;
+    padding: .75rem 1rem;
+    background: var(--surface);
+    color: var(--ink-3);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    transition: border-color .2s, color .2s, background .2s;
+    text-decoration: none;
+}
+
+.btn-secondary-custom:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+    background: var(--bg);
+    text-decoration: none;
+}
+
+/* ================================================================
+   FOOTER CARD
+================================================================ */
+.caja-card-footer {
+    padding: .9rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    font-size: .74rem;
+    color: var(--ink-4);
+    background: var(--bg);
+}
+
+.caja-card-footer i { color: var(--green); }
+
+/* sin cajas */
+.no-cajas { text-align: center; padding: 1rem 0 .5rem; }
+
+.no-cajas-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--amber-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    margin-bottom: 1rem;
+}
+
+.no-cajas h5 { font-size: 1rem; font-weight: 700; color: var(--ink); margin-bottom: .35rem; }
+.no-cajas p  { font-size: .82rem; color: var(--ink-3); margin-bottom: 0; }
+
+/* soporte */
+.caja-support {
+    text-align: center;
+    margin-top: 1.25rem;
+    font-size: .75rem;
+    color: var(--ink-4);
+    line-height: 1.7;
+}
+
+.caja-support strong { color: var(--ink-3); }
+
+/* ================================================================
+   MODALES
+================================================================ */
+.modal-modern .modal-content {
+    border: none;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font);
+}
+
+.modal-icon-circle {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    margin-bottom: .75rem;
+}
+
+.modal-icon-circle.warn { background: var(--amber-mid); color: #c2410c; }
+.modal-icon-circle.ok   { background: var(--green-mid);  color: #15803d; }
+
+.modal-title-text { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.modal-title-text.warn { color: #9a3412; }
+.modal-title-text.ok   { color: #166534; }
+
+/* modal advertencia */
+.modal-warn-head {
+    background: var(--amber-soft);
+    padding: 1.75rem 1.5rem 1rem;
+    text-align: center;
+    border: none;
+}
+
+.modal-warn-body {
+    background: var(--amber-soft);
+    padding: .5rem 1.5rem 1.25rem;
+    text-align: center;
+}
+
+.modal-warn-body p { font-size: .85rem; color: var(--ink-3); margin: 0; }
+
+.modal-warn-footer {
+    background: var(--amber-soft);
+    padding: .75rem 1.5rem 1.5rem;
+    display: flex;
+    justify-content: center;
+    border: none;
+}
+
+/* modal confirmar */
+.modal-ok-head {
+    background: var(--green-soft);
+    padding: 1.75rem 1.5rem 1rem;
+    text-align: center;
+    border: none;
+}
+
+.modal-ok-body {
+    background: var(--green-soft);
+    padding: .5rem 1.5rem 1.25rem;
+}
+
+.modal-ok-body > p {
+    font-size: .83rem;
+    color: var(--ink-3);
+    text-align: center;
+    margin-bottom: .85rem;
+}
+
+.summary-table {
+    background: white;
+    border: 1px solid var(--green-mid);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .75rem 1rem;
+    font-size: .85rem;
+}
+
+.summary-row + .summary-row { border-top: 1px solid #f0fdf4; }
+
+.summary-row .s-label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--ink-3);
+}
+
+.summary-row .s-label i { color: var(--green); font-size: .8rem; }
+
+.summary-row .s-value {
+    font-weight: 700;
+    color: var(--ink);
+    max-width: 55%;
+    text-align: right;
+    word-break: break-word;
+    font-size: .88rem;
+}
+
+.summary-row .s-value.money {
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--green);
+}
+
+.modal-ok-footer {
+    background: var(--green-soft);
+    padding: .75rem 1.5rem 1.5rem;
+    display: flex;
+    justify-content: center;
+    gap: .75rem;
+    border: none;
+    flex-wrap: wrap;
+}
+
+/* botones modal */
+.mbtn {
+    padding: .65rem 1.4rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    transition: filter .2s, transform .15s;
+    text-decoration: none;
+}
+
+.mbtn:hover  { filter: brightness(1.07); transform: translateY(-1px); }
+.mbtn:active { transform: translateY(0); }
+
+.mbtn-warn    { background: #f97316; color: white; box-shadow: 0 3px 10px rgba(249,115,22,.3); }
+.mbtn-cancel  { background: white; color: var(--ink-3); border: 1.5px solid var(--border); }
+.mbtn-cancel:hover { background: var(--bg); }
+.mbtn-confirm {
+    background: linear-gradient(135deg, var(--green), #10b981);
+    color: white;
+    box-shadow: 0 3px 10px rgba(5,150,105,.3);
+}
+
+/* ================================================================
+   RESPONSIVE
+================================================================ */
+@media (max-width: 540px) {
+    .caja-card-body { padding: 1.25rem; }
+    .caja-hero h1   { font-size: 1.3rem; }
+    .monto-wrap input { font-size: .95rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="caja-page">
+    <div class="caja-shell">
+
+        <!-- Hero -->
+        <div class="caja-hero">
+            <div class="caja-icon-wrap">
+                <i class="bi bi-shop"></i>
+            </div>
+            <h1>Abrir Caja</h1>
+            <p>Inicia tu sesión de facturación</p>
+        </div>
+
+        <!-- Card -->
+        <div class="caja-card">
+
+            <div class="caja-card-header">
+                <i class="bi bi-lock-fill"></i>
+                <span>Datos de Apertura</span>
+            </div>
+
+            <div class="caja-card-body">
+
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="msg-alert {{ message.tags }}">
+                        <i class="bi {% if message.tags == 'danger' %}bi-exclamation-circle-fill
+                                      {% elif message.tags == 'warning' %}bi-exclamation-triangle-fill
+                                      {% elif message.tags == 'success' %}bi-check-circle-fill
+                                      {% else %}bi-info-circle-fill{% endif %}"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if cajas %}
+                <form method="post" id="form_abrir_caja">
+                    {% csrf_token %}
+
+                    <!-- Caja -->
+                    <div class="field-group">
+                        <div class="field-label">
+                            <i class="bi bi-calculator"></i> Seleccionar Caja
+                        </div>
+                        <div class="select-wrap">
+                            <select name="caja_id" required>
+                                <option value="">— Selecciona una caja —</option>
+                                {% for caja in cajas %}
+                                <option value="{{ caja.id }}">
+                                    Caja #{{ caja.numero_caja }} — {{ caja.descripcion|default:'Sin descripción' }}{% if caja.numero_impresora_fiscal %} (Imp: {{ caja.numero_impresora_fiscal }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <p class="field-hint">Caja física donde trabajarás este turno</p>
+                    </div>
+
+                    <!-- Monto -->
+                    <div class="field-group">
+                        <div class="field-label">
+                            <i class="bi bi-cash-coin"></i> Fondo Inicial
+                        </div>
+                        <div class="monto-wrap">
+                            <span class="monto-prefix">Bs.</span>
+                            <input type="number"
+                                   name="monto_inicial"
+                                   id="monto_inicial"
+                                   placeholder="0.00"
+                                   step="0.01"
+                                   min="0"
+                                   value="0.00"
+                                   required>
+                        </div>
+                        <p class="field-hint">Efectivo disponible al inicio del turno</p>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="info-box">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <div class="info-box-content">
+                            <strong>Ten en cuenta:</strong>
+                            <ul>
+                                <li>El fondo inicial se devolverá al cerrar la caja</li>
+                                <li>Reporta cualquier diferencia al final del turno</li>
+                                <li>No puedes tener dos sesiones abiertas simultáneamente</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-primary-custom" id="btn_abrir_caja">
+                        <i class="bi bi-unlock"></i> Abrir Caja
+                    </button>
+                    <a href="{% url 'usuarios:dashboard' %}" class="btn-secondary-custom">
+                        <i class="bi bi-arrow-left"></i> Volver al Dashboard
+                    </a>
+
+                </form>
+
+                {% else %}
+                <div class="no-cajas">
+                    <div class="no-cajas-icon">⚠️</div>
+                    <h5>No hay cajas disponibles</h5>
+                    <p>Todas las cajas están en uso o no hay cajas configuradas.<br>Contacta al administrador.</p>
+                </div>
+                <a href="{% url 'usuarios:dashboard' %}" class="btn-secondary-custom mt-3">
+                    <i class="bi bi-arrow-left"></i> Volver al Dashboard
+                </a>
+                {% endif %}
+
+            </div>
+
+            <div class="caja-card-footer">
+                <i class="bi bi-shield-fill-check"></i>
+                Sistema Seguro de Facturación
+            </div>
+
+        </div>
+
+        <div class="caja-support">
+            ¿Problemas? Contacta al administrador:<br>
+            <strong>soporte@minimarket.com</strong>
+        </div>
+
+    </div>
+</div>
+
+<!-- Modal: Sin caja seleccionada -->
+<div class="modal fade modal-modern" id="modalSinCaja" tabindex="-1" aria-labelledby="modalSinCajaLabel" aria-modal="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-warn-head">
+                <div class="modal-icon-circle warn">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <p class="modal-title-text warn" id="modalSinCajaLabel">Caja no seleccionada</p>
+            </div>
+            <div class="modal-warn-body">
+                <p>Por favor selecciona una caja antes de continuar.</p>
+            </div>
+            <div class="modal-warn-footer">
+                <button type="button" class="mbtn mbtn-warn"
+                        data-bs-dismiss="modal" id="btn_modal_sin_caja_ok">
+                    <i class="bi bi-check-circle"></i> Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Confirmar apertura -->
+<div class="modal fade modal-modern" id="modalConfirmarApertura" tabindex="-1" aria-labelledby="modalConfirmarAperturaLabel" aria-modal="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-ok-head">
+                <div class="modal-icon-circle ok">
+                    <i class="bi bi-shop"></i>
+                </div>
+                <p class="modal-title-text ok" id="modalConfirmarAperturaLabel">Confirmar Apertura de Caja</p>
+            </div>
+            <div class="modal-ok-body">
+                <p>Revisa los datos antes de confirmar:</p>
+                <div class="summary-table">
+                    <div class="summary-row">
+                        <span class="s-label"><i class="bi bi-calculator"></i> Caja</span>
+                        <span class="s-value" id="modal_apertura_caja_nombre">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="s-label"><i class="bi bi-cash-coin"></i> Fondo inicial</span>
+                        <span class="s-value money" id="modal_apertura_monto">Bs. 0.00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-ok-footer">
+                <button type="button" class="mbtn mbtn-cancel" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Cancelar
+                </button>
+                <button type="button" class="mbtn mbtn-confirm" id="btn_confirmar_apertura">
+                    <i class="bi bi-unlock"></i> Confirmar Apertura
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectCaja   = document.querySelector('select[name="caja_id"]');
+    const inputMonto   = document.getElementById('monto_inicial');
+    const form         = document.getElementById('form_abrir_caja');
+    const btnAbrir     = document.getElementById('btn_abrir_caja');
+    const btnConfirmar = document.getElementById('btn_confirmar_apertura');
+    const btnSinCajaOk = document.getElementById('btn_modal_sin_caja_ok');
+
+    const modalSinCaja   = new bootstrap.Modal(document.getElementById('modalSinCaja'));
+    const modalConfirmar = new bootstrap.Modal(document.getElementById('modalConfirmarApertura'));
+
+    selectCaja?.focus();
+
+    inputMonto?.addEventListener('focus', function () { this.select(); });
+
+    inputMonto?.addEventListener('input', function () {
+        if (parseFloat(this.value) < 0) this.value = 0;
+    });
+
+    inputMonto?.addEventListener('blur', function () {
+        const v = parseFloat(this.value);
+        this.value = isNaN(v) || v < 0 ? '0.00' : v.toFixed(2);
+    });
+
+    btnAbrir?.addEventListener('click', function () {
+        if (!selectCaja?.value) {
+            modalSinCaja.show();
+            return;
+        }
+        const raw   = parseFloat(inputMonto?.value) || 0;
+        const monto = raw < 0 ? 0 : raw;
+        if (inputMonto) inputMonto.value = monto.toFixed(2);
+
+        const cajaNombre = selectCaja.options[selectCaja.selectedIndex]?.text?.trim() || '—';
+        document.getElementById('modal_apertura_caja_nombre').textContent = cajaNombre;
+        document.getElementById('modal_apertura_monto').textContent = `Bs. ${monto.toFixed(2)}`;
+        modalConfirmar.show();
+    });
+
+    btnSinCajaOk?.addEventListener('click', function () {
+        setTimeout(() => selectCaja?.focus(), 350);
+    });
+
+    btnConfirmar?.addEventListener('click', function () {
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Abriendo...';
+        modalConfirmar.hide();
+        form.submit();
+    });
+});
+</script>
+{% endblock %}

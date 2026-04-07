@@ -1,0 +1,290 @@
+<!-- templates/ventas/cerrar_caja.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cerrar Caja #{{ sesion_caja.caja.numero_caja }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-lock"></i>
+                        Cierre de Caja #{{ sesion_caja.caja.numero_caja }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Información de la Sesión -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Cajero:</label>
+                                <div class="fw-bold">{{ sesion_caja.cajero.ficha }} - {{ sesion_caja.cajero.get_full_name }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Fecha Apertura:</label>
+                                <div class="fw-bold">{{ sesion_caja.fecha_apertura|date:"d/m/Y H:i" }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Fondo Inicial:</label>
+                                <div class="fw-bold text-primary">Bs. {{ sesion_caja.monto_inicial|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Ventas Realizadas:</label>
+                                <div class="fw-bold text-success">Bs. {{ total_ventas|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumen de Ventas por Método de Pago -->
+                    {% if ventas_por_metodo %}
+                    <div class="card mb-4 bg-light">
+                        <div class="card-header">
+                            <strong>📊 Ventas por Método de Pago</strong>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-sm table-borderless mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Método</th>
+                                        <th class="text-end">Cantidad</th>
+                                        <th class="text-end">Monto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for metodo in ventas_por_metodo %}
+                                    <tr>
+                                        <td>{{ metodo.metodo_pago__nombre }}</td>
+                                        <td class="text-end">{{ metodo.cantidad }}</td>
+                                        <td class="text-end">Bs. {{ metodo.total|floatformat:2 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold border-top">
+                                        <td>TOTAL</td>
+                                        <td class="text-end">{{ total_facturas }}</td>
+                                        <td class="text-end">Bs. {{ total_ventas|floatformat:2 }}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Monto Esperado -->
+                    <div class="alert alert-info d-flex align-items-center">
+                        <i class="bi bi-calculator fs-3 me-3"></i>
+                        <div class="flex-grow-1">
+                            <div class="small text-muted">Monto Esperado en Caja</div>
+                            <div class="fs-4 fw-bold">
+                                Bs. {{ monto_esperado|floatformat:2 }}
+                                <small class="text-muted">
+                                    (Fondo: {{ sesion_caja.monto_inicial|floatformat:2 }} + Ventas: {{ total_ventas|floatformat:2 }})
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulario de Cierre -->
+                    <form method="POST" id="form_cierre_caja">
+                        {% csrf_token %}
+                        
+                        <!-- ✅ CAMPO MONTO FINAL - CORREGIDO -->
+                        <div class="mb-4">
+                            <label for="monto_final_real" class="form-label fw-bold">
+                                <i class="bi bi-cash-coin"></i>
+                                Monto Real Contado *
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-white">Bs.</span>
+                                <input type="number" 
+                                       id="monto_final_real" 
+                                       name="monto_final_real" 
+                                       class="form-control form-control-lg" 
+                                       step="0.01" 
+                                       min="0" 
+                                       placeholder="0.00" 
+                                       required
+                                       autofocus
+                                       style="font-size: 1.5rem; font-weight: bold;">
+                            </div>
+                            <small class="text-muted">
+                                Ingresa el monto total que tienes físicamente en la caja
+                            </small>
+                            <div id="monto_feedback" class="form-text"></div>
+                        </div>
+
+                        <!-- Diferencia Calculada -->
+                        <div class="mb-4" id="div_diferencia" style="display: none;">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-arrow-left-right"></i>
+                                Diferencia
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-white">Bs.</span>
+                                <input type="text" 
+                                       id="diferencia_calculada" 
+                                       class="form-control form-control-lg" 
+                                       readonly
+                                       style="font-size: 1.5rem; font-weight: bold;">
+                            </div>
+                            <div id="diferencia_mensaje" class="form-text"></div>
+                        </div>
+
+                        <!-- Observaciones -->
+                        <div class="mb-4">
+                            <label for="observaciones" class="form-label fw-bold">
+                                <i class="bi bi-journal-text"></i>
+                                Observaciones (Opcional)
+                            </label>
+                            <textarea id="observaciones" 
+                                      name="observaciones" 
+                                      class="form-control" 
+                                      rows="3" 
+                                      placeholder="Ej: Todo cuadrado, sin novedades..."></textarea>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'ventas:facturar' %}" class="btn btn-secondary btn-lg">
+                                <i class="bi bi-arrow-left"></i>
+                                Volver
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg" id="btn_confirmar_cierre">
+                                <i class="bi bi-check-circle"></i>
+                                Confirmar Cierre
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+ 
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const montoFinalReal = document.getElementById('monto_final_real');
+    const divDiferencia = document.getElementById('div_diferencia');
+    const diferenciaCalculada = document.getElementById('diferencia_calculada');
+    const diferenciaMensaje = document.getElementById('diferencia_mensaje');
+    const montoFeedback = document.getElementById('monto_feedback');
+    
+    // ✅ CORRECCIÓN: Convertir coma a punto para JavaScript
+    // Django envía "150,50" → JavaScript necesita "150.50"
+    const montoEsperadoStr = '{{ monto_esperado|floatformat:2 }}'.replace(',', '.');
+    const montoEsperado = parseFloat(montoEsperadoStr) || 0;
+    
+    console.log('💰 Monto esperado (JS):', montoEsperado); // Debug
+    
+    // ✅ Manejar input con coma o punto (para usuarios venezolanos)
+    function parseMonto(value) {
+        // Reemplazar coma por punto y convertir a float
+        return parseFloat(value.toString().replace(',', '.')) || 0;
+    }
+    
+    // ✅ Formatear para mostrar con coma (formato venezolano)
+    function formatMonto(value) {
+        return value.toFixed(2).replace('.', ',');
+    }
+    
+    // Evento: cuando el usuario escribe el monto real
+    montoFinalReal.addEventListener('input', function() {
+        // ✅ Parsear correctamente (acepta coma o punto)
+        const montoReal = parseMonto(this.value);
+        
+        if (montoReal > 0) {
+            // Mostrar sección de diferencia
+            divDiferencia.style.display = 'block';
+            
+            // Calcular diferencia
+            const diferencia = montoReal - montoEsperado;
+            
+            // ✅ Mostrar con formato venezolano (coma)
+            diferenciaCalculada.value = formatMonto(diferencia);
+            
+            // Mensaje según diferencia
+            if (diferencia > 0.01) {
+                diferenciaCalculada.className = 'form-control form-control-lg text-success fw-bold';
+                diferenciaMensaje.innerHTML = '<strong class="text-success">✅ Sobrante:</strong> Hay más dinero del esperado';
+                montoFeedback.innerHTML = '<span class="text-success">El monto es mayor al esperado</span>';
+            } else if (diferencia < -0.01) {
+                diferenciaCalculada.className = 'form-control form-control-lg text-danger fw-bold';
+                diferenciaMensaje.innerHTML = '<strong class="text-danger">⚠️ Faltante:</strong> Falta dinero en caja';
+                montoFeedback.innerHTML = '<span class="text-danger">El monto es menor al esperado</span>';
+            } else {
+                diferenciaCalculada.className = 'form-control form-control-lg text-primary fw-bold';
+                diferenciaMensaje.innerHTML = '<strong class="text-primary">✅ Cuadrado:</strong> El monto coincide exactamente';
+                montoFeedback.innerHTML = '<span class="text-primary">El monto coincide con el esperado</span>';
+            }
+        } else {
+            divDiferencia.style.display = 'none';
+            montoFeedback.innerHTML = '';
+        }
+    });
+    
+    // ✅ Validar antes de enviar el formulario
+    const formCierre = document.getElementById('form_cierre_caja');
+    const btnConfirmar = document.getElementById('btn_confirmar_cierre');
+    
+    formCierre.addEventListener('submit', function(e) {
+        // ✅ Parsear correctamente el valor ingresado
+        const montoReal = parseMonto(montoFinalReal.value);
+        
+        if (montoReal <= 0) {
+            e.preventDefault();
+            alert('⚠️ Debes ingresar un monto válido para cerrar la caja');
+            montoFinalReal.focus();
+            return;
+        }
+        
+        const diferencia = montoReal - montoEsperado;
+        
+        // Advertir si hay diferencia significativa (más de Bs. 10)
+        if (Math.abs(diferencia) > 10) {
+            const tipo = diferencia > 0 ? 'sobrante' : 'faltante';
+            const confirmar = confirm(
+                `⚠️ Hay una diferencia de Bs. ${formatMonto(diferencia)} (${tipo})\n\n` +
+                `¿Estás seguro de que deseas cerrar la caja con esta diferencia?`
+            );
+            if (!confirmar) {
+                e.preventDefault();
+                return;
+            }
+        }
+        
+        // ✅ Convertir a punto para enviar al backend (Django espera punto)
+        montoFinalReal.value = montoReal.toFixed(2);
+        
+        // Mostrar loading
+        btnConfirmar.disabled = true;
+        btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Cerrando...';
+    });
+    
+    // ✅ Enfocar el input al cargar y seleccionar texto
+    montoFinalReal.focus();
+    montoFinalReal.select();
+    
+    // ✅ Permitir Enter para enviar
+    montoFinalReal.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            formCierre.requestSubmit();
+        }
+    });
+});
+
+</script>
+{% endblock %}

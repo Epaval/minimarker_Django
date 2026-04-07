@@ -1,0 +1,55 @@
+<!-- templates/ventas/historial.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Historial de Facturas - Mini Market{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-receipt"></i> Historial de Facturas</h5>
+    </div>
+    <div class="card-body">
+        {% if facturas %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nro Factura</th>
+                            <th>Cliente</th>
+                            <th>Fecha</th>
+                            <th>Total</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for factura in facturas %}
+                        <tr>
+                            <td><strong>{{ factura.numero_factura }}</strong></td>
+                            <td>{{ factura.cliente.nombre_completo|default:"Público General" }}</td>
+                            <td>{{ factura.fecha_registro|date:"d/m/Y H:i" }}</td>
+                            <td class="text-primary fw-bold">Bs. {{ factura.monto_total|floatformat:2 }}</td>
+                            <td>
+                                <a href="/ventas/factura/{{ factura.id }}/ticket/" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="bi bi-printer"></i> Ticket
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-receipt fs-1 d-block mb-2"></i>
+                <p>No hay facturas registradas en este turno</p>
+            </div>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{% url 'ventas:facturar' %}" class="btn btn-primary">
+            <i class="bi bi-cart-plus"></i> Nueva Factura
+        </a>
+    </div>
+</div>
+{% endblock %}

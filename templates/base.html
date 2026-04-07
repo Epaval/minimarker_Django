@@ -1,0 +1,726 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistema de Facturación Mini Market">
+    <title>{% block title %}Mini Market{% endblock %}</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Custom -->
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+
+    <style>
+    /* ══════════════════════════════════════════════════
+       TOKENS GLOBALES
+    ══════════════════════════════════════════════════ */
+    :root {
+        --navy:        #0b1120;
+        --navy-mid:    #111827;
+        --navy-soft:   #1a2235;
+        --navy-muted:  #242f45;
+
+        --teal:        #0ea5e9;
+        --teal-dim:    rgba(14,165,233,.12);
+        --teal-glow:   rgba(14,165,233,.25);
+        --emerald:     #10b981;
+        --emerald-dim: rgba(16,185,129,.12);
+        --amber:       #f59e0b;
+        --rose:        #f43f5e;
+
+        --ink:         #f0f4ff;
+        --ink-2:       #94a3b8;
+        --ink-3:       #4a5568;
+        --ink-4:       #2d3748;
+
+        --border:      rgba(255,255,255,.07);
+        --border-2:    rgba(255,255,255,.12);
+
+        --f-body:      'Plus Jakarta Sans', system-ui, sans-serif;
+        --f-display:   'Syne', system-ui, sans-serif;
+
+        --r:           10px;
+        --r-sm:        6px;
+        --r-lg:        16px;
+
+        --sh:          0 4px 24px rgba(0,0,0,.35);
+        --sh-lg:       0 20px 60px rgba(0,0,0,.5);
+        --sh-glow:     0 0 30px rgba(14,165,233,.18);
+    }
+
+    /* ══════════════════════════════════════════════════
+       BASE
+    ══════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        font-family: var(--f-body);
+        background: var(--navy);
+        color: var(--ink);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        /* fondo sutil con patrón de puntos */
+        background-image:
+            radial-gradient(circle at 20% 20%, rgba(14,165,233,.06) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(16,185,129,.05) 0%, transparent 50%),
+            url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1' cy='1' r='1' fill='rgba(255,255,255,0.025)'/%3E%3C/svg%3E");
+    }
+
+    /* ══════════════════════════════════════════════════
+       NAVBAR
+    ══════════════════════════════════════════════════ */
+    .site-nav {
+        background: rgba(11,17,32,.85);
+        backdrop-filter: blur(20px) saturate(1.4);
+        -webkit-backdrop-filter: blur(20px) saturate(1.4);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 0 var(--border-2), var(--sh);
+        height: 128px;
+        display: flex;
+        align-items: center;
+        padding: 0 1.5rem;
+        gap: 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+    }
+
+    /* ── Brand ── */
+    .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        text-decoration: none;
+        flex-shrink: 0;
+    }
+
+    .brand-icon {
+        width: 34px; height: 34px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, var(--teal), #0369a1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        box-shadow: 0 4px 14px rgba(14,165,233,.35);
+        flex-shrink: 0;
+    }
+
+    .brand-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1;
+    }
+
+    .brand-name {
+        font-family: var(--f-display);
+        font-size: .95rem;
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: -.01em;
+    }
+
+    .brand-sub {
+        font-size: .62rem;
+        font-weight: 500;
+        color: var(--teal);
+        text-transform: uppercase;
+        letter-spacing: .1em;
+        margin-top: .08rem;
+    }
+
+    /* separador vertical */
+    .nav-sep {
+        width: 1px;
+        height: 28px;
+        background: var(--border-2);
+        flex-shrink: 0;
+    }
+
+    /* ── Nav Links ── */
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+        flex: 1;
+    }
+
+    .nav-link-item {
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+        padding: .38rem .85rem;
+        border-radius: var(--r-sm);
+        font-size: .83rem;
+        font-weight: 600;
+        color: var(--ink-2);
+        text-decoration: none;
+        transition: background .15s, color .15s;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        position: relative;
+    }
+
+    .nav-link-item i {
+        font-size: 1.1rem;
+    }
+
+    .nav-link-item:hover {
+        background: rgba(255,255,255,.06);
+        color: var(--ink);
+        border-color: var(--border-2);
+    }
+
+    .nav-link-item.active {
+        background: var(--teal-dim);
+        color: var(--teal);
+        border-color: rgba(14,165,233,.2);
+    }
+
+    .nav-link-item.active::before {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20px;
+        height: 2px;
+        background: var(--teal);
+        border-radius: 2px;
+    }
+
+    /* badge en nav item */
+    .nav-badge {
+        background: var(--teal);
+        color: white;
+        font-size: .58rem;
+        font-weight: 800;
+        padding: .08rem .38rem;
+        border-radius: 20px;
+        line-height: 1.5;
+    }
+
+    /* ── Spacer ── */
+    .nav-spacer { flex: 1; }
+
+    /* ── Zona derecha: usuario ── */
+    .nav-right {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        flex-shrink: 0;
+    }
+
+    /* chip de estado de caja */
+    .caja-status {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        background: var(--emerald-dim);
+        border: 1px solid rgba(16,185,129,.22);
+        border-radius: 20px;
+        padding: .28rem .85rem;
+        font-size: .75rem;
+        font-weight: 700;
+        color: var(--emerald);
+        white-space: nowrap;
+    }
+
+    .caja-status .cs-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 6px var(--emerald);
+        animation: blink 1.8s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+        0%,100% { opacity: 1; }
+        50%      { opacity: .4; }
+    }
+
+    /* avatar + nombre usuario */
+    .user-pill {
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        background: var(--navy-soft);
+        border: 1px solid var(--border-2);
+        border-radius: 20px;
+        padding: .3rem .75rem .3rem .35rem;
+        cursor: default;
+    }
+
+    .user-avatar {
+        width: 28px; height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--teal), #8b5cf6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        font-weight: 800;
+        color: white;
+        flex-shrink: 0;
+        letter-spacing: -.01em;
+    }
+
+    .user-info { display: flex; flex-direction: column; line-height: 1.1; }
+
+    .user-name {
+        font-size: .78rem;
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+    }
+
+    .user-ficha {
+        font-size: .65rem;
+        color: var(--ink-3);
+        font-weight: 500;
+    }
+
+    /* botón logout */
+    .btn-logout {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .35rem .75rem;
+        background: transparent;
+        border: 1px solid var(--border-2);
+        border-radius: var(--r-sm);
+        color: var(--ink-2);
+        font-family: var(--f-body);
+        font-size: .78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .15s;
+        white-space: nowrap;
+    }
+
+    .btn-logout:hover {
+        background: rgba(244,63,94,.1);
+        border-color: rgba(244,63,94,.3);
+        color: var(--rose);
+    }
+
+    /* ── Hamburger (mobile) ── */
+    .nav-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 36px; height: 36px;
+        border-radius: var(--r-sm);
+        background: var(--navy-soft);
+        border: 1px solid var(--border-2);
+        color: var(--ink-2);
+        cursor: pointer;
+        font-size: 1.1rem;
+        transition: all .15s;
+        flex-shrink: 0;
+    }
+
+    .nav-toggle:hover { background: var(--navy-muted); color: var(--ink); }
+
+    /* ── Mobile menu ── */
+    .mobile-menu {
+        display: none;
+        position: fixed;
+        top: 62px; left: 0; right: 0;
+        background: rgba(11,17,32,.97);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+        z-index: 999;
+        padding: .75rem 1.25rem 1.25rem;
+        flex-direction: column;
+        gap: .35rem;
+        animation: slideDown .2s ease;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .mobile-menu.open { display: flex; }
+
+    .mobile-divider {
+        height: 1px;
+        background: var(--border);
+        margin: .5rem 0;
+    }
+
+    .mobile-user-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+    }
+
+    /* ══════════════════════════════════════════════════
+       MENSAJES DJANGO
+    ══════════════════════════════════════════════════ */
+    .messages-zone {
+        padding: .75rem 1.5rem 0;
+    }
+
+    .msg-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: .75rem;
+        padding: .7rem 1rem;
+        border-radius: var(--r);
+        font-size: .83rem;
+        font-weight: 500;
+        border: 1px solid;
+        margin-bottom: .5rem;
+        animation: fadeIn .25s ease both;
+        position: relative;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-alert i { font-size: 1rem; flex-shrink: 0; margin-top: .05rem; }
+
+    .msg-alert .msg-close {
+        position: absolute;
+        top: .55rem; right: .75rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: .75rem;
+        opacity: .5;
+        transition: opacity .15s;
+        color: inherit;
+    }
+    .msg-alert .msg-close:hover { opacity: 1; }
+
+    /* variantes */
+    .msg-success { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.25); color: #34d399; }
+    .msg-error, .msg-danger {
+        background: rgba(244,63,94,.08);  border-color: rgba(244,63,94,.25);  color: #fb7185;
+    }
+    .msg-warning {
+        background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.25); color: #fbbf24;
+    }
+    .msg-info {
+        background: rgba(14,165,233,.08); border-color: rgba(14,165,233,.25); color: #38bdf8;
+    }
+
+    /* ══════════════════════════════════════════════════
+       CONTENIDO PRINCIPAL
+    ══════════════════════════════════════════════════ */
+    .site-main {
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        padding: 1.5rem;
+    }
+
+    /* ══════════════════════════════════════════════════
+       FOOTER
+    ══════════════════════════════════════════════════ */
+    .site-footer {
+        border-top: 1px solid var(--border);
+        background: rgba(11,17,32,.6);
+        padding: .75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .footer-brand {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        font-family: var(--f-display);
+        font-size: .78rem;
+        font-weight: 800;
+        color: var(--ink-3);
+    }
+
+    .footer-brand span { color: var(--teal); }
+
+    .footer-right {
+        font-size: .72rem;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+    }
+
+    .footer-dot {
+        width: 4px; height: 4px;
+        border-radius: 50%;
+        background: var(--ink-4);
+        display: inline-block;
+    }
+
+    /* ══════════════════════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+        .site-nav { padding: 0 1rem; }
+        .nav-links, .nav-right, .nav-sep { display: none; }
+        .nav-toggle { display: flex; }
+        .nav-spacer { display: none; }
+        .messages-zone { padding: .75rem 1rem 0; }
+        .site-main { padding: 1rem; }
+        .site-footer { justify-content: center; text-align: center; }
+        .footer-brand { justify-content: center; }
+    }
+
+    @media (min-width: 769px) {
+        .mobile-menu { display: none !important; }
+    }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════════════ -->
+{% if user.is_authenticated %}
+<nav class="site-nav">
+
+    <!-- Brand -->
+    <a class="nav-brand" href="{% url 'usuarios:dashboard' %}">
+        <div class="brand-icon">🛒</div>
+        <div class="brand-text">
+            <span class="brand-name">Mini Market</span>
+            <span class="brand-sub">POS System</span>
+        </div>
+    </a>
+
+    <div class="nav-sep d-none d-md-block"></div>
+
+    <!-- Links desktop -->
+    <div class="nav-links">
+        {% if user.puede_facturar %}
+        <a class="nav-link-item" href="{% url 'ventas:facturar' %}">
+            <i class="bi bi-cart-check-fill"></i>
+            Facturar
+        </a>
+        {% endif %}
+
+        {% if user.puede_gestionar_inventario %}
+        <a class="nav-link-item" href="#">
+            <i class="bi bi-box-seam-fill"></i>
+            Inventario
+        </a>
+        {% endif %}
+
+        <a class="nav-link-item" href="#">
+            <i class="bi bi-bar-chart-fill"></i>
+            Reportes
+        </a>
+
+        <a class="nav-link-item" href="#">
+            <i class="bi bi-people-fill"></i>
+            Clientes
+        </a>
+    </div>
+
+    <div class="nav-spacer"></div>
+
+    <!-- Zona derecha desktop -->
+    <div class="nav-right">
+
+        <!-- Estado caja -->
+        {% if sesion_caja_activa %}
+        <div class="caja-status d-none d-lg-flex">
+            <span class="cs-dot"></span>
+            Caja #{{ sesion_caja_activa.caja.numero_caja }} abierta
+        </div>
+        {% endif %}
+
+        <!-- Usuario -->
+        <div class="user-pill d-none d-md-flex">
+            <div class="user-avatar">
+                {{ user.nombre_corto|first|upper }}{{ user.last_name|first|upper }}
+            </div>
+            <div class="user-info">
+                <span class="user-name">{{ user.nombre_corto }}</span>
+                <span class="user-ficha">{{ user.ficha }}</span>
+            </div>
+        </div>
+
+        <!-- Logout -->
+        <form method="post" action="{% url 'usuarios:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-logout">
+                <i class="bi bi-box-arrow-right"></i>
+                <span class="d-none d-lg-inline">Salir</span>
+            </button>
+        </form>
+
+    </div>
+
+    <!-- Hamburger mobile -->
+    <button class="nav-toggle" id="navToggle" aria-label="Menú">
+        <i class="bi bi-list"></i>
+    </button>
+
+</nav>
+
+<!-- ── Menú mobile ── -->
+<div class="mobile-menu" id="mobileMenu">
+
+    {% if user.puede_facturar %}
+    <a class="nav-link-item" href="{% url 'ventas:facturar' %}">
+        <i class="bi bi-cart-check-fill"></i> Facturar
+    </a>
+    {% endif %}
+
+    {% if user.puede_gestionar_inventario %}
+    <a class="nav-link-item" href="#">
+        <i class="bi bi-box-seam-fill"></i> Inventario
+    </a>
+    {% endif %}
+
+    <a class="nav-link-item" href="#">
+        <i class="bi bi-bar-chart-fill"></i> Reportes
+    </a>
+
+    <a class="nav-link-item" href="#">
+        <i class="bi bi-people-fill"></i> Clientes
+    </a>
+
+    <div class="mobile-divider"></div>
+
+    <div class="mobile-user-row">
+        <div class="user-pill" style="flex:1;">
+            <div class="user-avatar">
+                {{ user.nombre_corto|first|upper }}{{ user.last_name|first|upper }}
+            </div>
+            <div class="user-info">
+                <span class="user-name">{{ user.nombre_corto }}</span>
+                <span class="user-ficha">{{ user.ficha }}</span>
+            </div>
+        </div>
+        <form method="post" action="{% url 'usuarios:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-logout">
+                <i class="bi bi-box-arrow-right"></i> Salir
+            </button>
+        </form>
+    </div>
+
+    {% if sesion_caja_activa %}
+    <div class="caja-status" style="justify-content:center;">
+        <span class="cs-dot"></span>
+        Caja #{{ sesion_caja_activa.caja.numero_caja }} abierta
+    </div>
+    {% endif %}
+
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════
+     MENSAJES DJANGO
+══════════════════════════════════════════════ -->
+{% if messages %}
+<div class="messages-zone">
+    {% for message in messages %}
+    {% with tag=message.tags %}
+    <div class="msg-alert msg-{{ tag }}">
+        <i class="bi {% if 'success' in tag %}bi-check-circle-fill{% elif 'error' in tag or 'danger' in tag %}bi-x-circle-fill{% elif 'warning' in tag %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+        <span>{{ message }}</span>
+        <button class="msg-close" onclick="this.closest('.msg-alert').remove()">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════
+     CONTENIDO PRINCIPAL
+══════════════════════════════════════════════ -->
+<main class="site-main">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ══════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════ -->
+<footer class="site-footer">
+    <div class="footer-brand">
+        🛒 <span>Mini</span>Market
+    </div>
+    <div class="footer-right">
+        <span>Sistema de Facturación</span>
+        <span class="footer-dot"></span>
+        <span>v1.0</span>
+        <span class="footer-dot"></span>
+        <span>© {% now "Y" %}</span>
+    </div>
+</footer>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/custom.js' %}"></script>
+
+<script>
+/* ── Hamburger toggle ── */
+(function () {
+    const toggle = document.getElementById('navToggle');
+    const menu   = document.getElementById('mobileMenu');
+    if (!toggle || !menu) return;
+
+    toggle.addEventListener('click', () => {
+        const open = menu.classList.toggle('open');
+        toggle.innerHTML = open
+            ? '<i class="bi bi-x-lg"></i>'
+            : '<i class="bi bi-list"></i>';
+    });
+
+    /* cerrar al hacer clic en link */
+    menu.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', () => {
+            menu.classList.remove('open');
+            toggle.innerHTML = '<i class="bi bi-list"></i>';
+        });
+    });
+
+    /* highlight link activo */
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav-link-item').forEach(link => {
+        if (link.getAttribute('href') === path) link.classList.add('active');
+    });
+})();
+
+/* ── Auto-dismiss mensajes ── */
+setTimeout(() => {
+    document.querySelectorAll('.msg-alert').forEach(el => {
+        el.style.transition = 'opacity .4s, transform .4s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 420);
+    });
+}, 5000);
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,663 @@
+<!-- templates/usuarios/dashboard.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Mini Market{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================================
+   VARIABLES Y BASE
+================================================================ */
+:root {
+    --bg:        #f4f6fb;
+    --surface:   #ffffff;
+    --surface-2: #f8faff;
+    --border:    #e8edf5;
+
+    --blue:      #2563eb;
+    --blue-soft: #eff4ff;
+    --blue-mid:  #bfcffe;
+
+    --green:     #059669;
+    --green-soft:#ecfdf5;
+    --green-mid: #6ee7b7;
+
+    --amber:     #d97706;
+    --amber-soft:#fffbeb;
+    --amber-mid: #fcd34d;
+
+    --red:       #dc2626;
+    --red-soft:  #fef2f2;
+    --red-mid:   #fca5a5;
+
+    --cyan:      #0891b2;
+    --cyan-soft: #ecfeff;
+    --cyan-mid:  #a5f3fc;
+
+    --ink:       #0f172a;
+    --ink-2:     #334155;
+    --ink-3:     #64748b;
+    --ink-4:     #94a3b8;
+
+    --radius:    14px;
+    --radius-sm: 8px;
+    --radius-lg: 20px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --shadow:    0 4px 16px rgba(15,23,42,.08), 0 1px 4px rgba(15,23,42,.04);
+    --shadow-lg: 0 12px 40px rgba(15,23,42,.12), 0 4px 12px rgba(15,23,42,.06);
+
+    --font: 'DM Sans', system-ui, sans-serif;
+    --mono: 'DM Mono', monospace;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+.dashboard-wrap {
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 2rem 1.5rem 3rem;
+}
+
+/* ================================================================
+   GREETING HEADER
+================================================================ */
+.greeting-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    animation: fadeUp .5s ease both;
+}
+
+.greeting-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.greeting-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), #7c3aed);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(37,99,235,.35);
+}
+
+.greeting-text h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0 0 .15rem;
+    color: var(--ink);
+}
+
+.greeting-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    font-size: .8rem;
+    color: var(--ink-3);
+}
+
+.greeting-meta span {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.greeting-meta i { font-size: .85rem; color: var(--blue); }
+
+.admin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+    color: white;
+    font-size: .78rem;
+    font-weight: 600;
+    padding: .45rem 1rem;
+    border-radius: 2rem;
+    box-shadow: 0 4px 12px rgba(37,99,235,.3);
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+/* ================================================================
+   SECCIÓN TÍTULOS
+================================================================ */
+.section-label {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--ink-4);
+    margin: 2rem 0 .9rem;
+}
+
+/* ================================================================
+   ACCESS CARDS (accesos rápidos)
+================================================================ */
+.access-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.1rem;
+}
+
+.access-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp .5s ease both;
+    position: relative;
+    overflow: hidden;
+}
+
+.access-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    opacity: 0;
+    transition: opacity .25s;
+}
+
+.access-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+.access-card:hover::before { opacity: 1; }
+
+/* colores por módulo */
+.ac-blue::before, .ac-blue .ac-icon { background: linear-gradient(135deg, var(--blue), #4f46e5); }
+.ac-green::before, .ac-green .ac-icon { background: linear-gradient(135deg, var(--green), #10b981); }
+.ac-cyan::before, .ac-cyan .ac-icon { background: linear-gradient(135deg, var(--cyan), #0284c7); }
+.ac-amber::before, .ac-amber .ac-icon { background: linear-gradient(135deg, var(--amber), #f59e0b); }
+.ac-red::before, .ac-red .ac-icon { background: linear-gradient(135deg, var(--red), #f43f5e); }
+
+.ac-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0,0,0,.15);
+}
+
+.ac-body { flex: 1; }
+
+.ac-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 .35rem;
+    color: var(--ink);
+}
+
+.ac-desc {
+    font-size: .82rem;
+    color: var(--ink-3);
+    margin: 0 0 .6rem;
+    line-height: 1.55;
+}
+
+.ac-features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.ac-features li {
+    font-size: .78rem;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.ac-features li i {
+    font-size: .7rem;
+    color: var(--green);
+    flex-shrink: 0;
+}
+
+.ac-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: .55rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: filter .2s, transform .15s;
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.ac-cta:hover { filter: brightness(1.1); transform: translateX(2px); text-decoration: none; }
+
+.ac-blue .ac-cta  { background: var(--blue-soft);  color: var(--blue);  }
+.ac-green .ac-cta { background: var(--green-soft); color: var(--green); }
+.ac-cyan .ac-cta  { background: var(--cyan-soft);  color: var(--cyan);  }
+.ac-amber .ac-cta { background: var(--amber-soft); color: var(--amber); }
+.ac-red .ac-cta   { background: var(--red-soft);   color: var(--red);   }
+
+/* ================================================================
+   STAT WIDGETS
+================================================================ */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.1rem;
+}
+
+.stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp .5s ease both;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+}
+
+.stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: -24px; right: -20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: .07;
+}
+
+.sc-blue::after  { background: var(--blue);  }
+.sc-green::after { background: var(--green); }
+.sc-amber::after { background: var(--amber); }
+
+.stat-icon {
+    width: 38px; height: 38px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; color: white; flex-shrink: 0;
+}
+
+.sc-blue  .stat-icon { background: linear-gradient(135deg, var(--blue), #4f46e5); }
+.sc-green .stat-icon { background: linear-gradient(135deg, var(--green), #10b981); }
+.sc-amber .stat-icon { background: linear-gradient(135deg, var(--amber), #f59e0b); }
+
+.stat-label {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--ink-4);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+    font-family: var(--mono);
+}
+
+.sc-blue  .stat-value { color: var(--blue);  }
+.sc-green .stat-value { color: var(--green); }
+.sc-amber .stat-value { color: var(--amber); }
+
+.stat-sub {
+    font-size: .78rem;
+    color: var(--ink-3);
+    line-height: 1.4;
+}
+
+.stat-link {
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: auto;
+    transition: color .2s;
+}
+
+.stat-link:hover { color: var(--blue); }
+
+/* ================================================================
+   NOTIFICACIONES
+================================================================ */
+.notif-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp .5s ease both;
+}
+
+.notif-header {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: 1rem 1.4rem;
+    background: var(--ink);
+    color: white;
+    font-weight: 700;
+    font-size: .9rem;
+}
+
+.notif-header i { font-size: 1rem; color: var(--amber-mid); }
+
+.notif-list {
+    list-style: none;
+    padding: 0; margin: 0;
+}
+
+.notif-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .85rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .85rem;
+    color: var(--ink-2);
+    transition: background .15s;
+}
+
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: var(--surface-2); }
+
+.notif-time {
+    font-family: var(--mono);
+    font-size: .72rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--ink-3);
+    padding: .2rem .6rem;
+    border-radius: 2rem;
+    white-space: nowrap;
+}
+
+/* ================================================================
+   ANIMACIONES
+================================================================ */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* stagger */
+.access-card:nth-child(1), .stat-card:nth-child(1) { animation-delay: .05s; }
+.access-card:nth-child(2), .stat-card:nth-child(2) { animation-delay: .10s; }
+.access-card:nth-child(3), .stat-card:nth-child(3) { animation-delay: .15s; }
+.access-card:nth-child(4), .stat-card:nth-child(4) { animation-delay: .20s; }
+.access-card:nth-child(5), .stat-card:nth-child(5) { animation-delay: .25s; }
+
+/* ================================================================
+   RESPONSIVE
+================================================================ */
+@media (max-width: 640px) {
+    .dashboard-wrap { padding: 1.25rem 1rem 2.5rem; }
+    .greeting-text h2 { font-size: 1.15rem; }
+    .access-grid { grid-template-columns: 1fr; }
+    .stats-grid  { grid-template-columns: 1fr 1fr; }
+    .stat-value  { font-size: 1.6rem; }
+}
+
+@media (max-width: 400px) {
+    .stats-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrap">
+
+    <!-- ============================================================
+         GREETING
+    ============================================================ -->
+    <div class="greeting-bar">
+        <div class="greeting-left">
+            <div class="greeting-avatar">
+                {{ user.nombre_corto|slice:":1"|upper }}
+            </div>
+            <div class="greeting-text">
+                <h2>👋 Bienvenido, {{ user.nombre_corto }}</h2>
+                <div class="greeting-meta">
+                    <span><i class="bi bi-person-badge"></i> {{ user.ficha }}</span>
+                    <span><i class="bi bi-building"></i> {{ user.get_full_name }}</span>
+                    <span><i class="bi bi-clock"></i> Última sesión: {{ ultima_sesion.fecha_inicio|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+        </div>
+        {% if es_admin %}
+        <div class="admin-pill">
+            <i class="bi bi-shield-fill-check"></i>
+            Administrador
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ============================================================
+         ACCESOS RÁPIDOS
+    ============================================================ -->
+    <div class="section-label">Accesos rápidos</div>
+    <div class="access-grid">
+
+        <!-- FACTURACIÓN -->
+        {% if puede_facturar %}
+        <div class="access-card ac-blue">
+            <div class="ac-icon"><i class="bi bi-cart-check"></i></div>
+            <div class="ac-body">
+                <p class="ac-title">Facturación</p>
+                <p class="ac-desc">Procesa ventas, escanea productos y emite facturas fiscales al instante.</p>
+                <ul class="ac-features">
+                    <li><i class="bi bi-check-circle-fill"></i> Búsqueda rápida por código</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Cálculo automático de IVA</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Notas de crédito / débito</li>
+                </ul>
+            </div>
+            <a href="{% url 'ventas:facturar' %}" class="ac-cta">
+                <i class="bi bi-cart-plus"></i> Nueva Factura
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- INVENTARIO -->
+        {% if puede_gestionar_inventario %}
+        <div class="access-card ac-green">
+            <div class="ac-icon"><i class="bi bi-box-seam"></i></div>
+            <div class="ac-body">
+                <p class="ac-title">Inventario</p>
+                <p class="ac-desc">Administra productos, categorías, proveedores y movimientos de stock.</p>
+                <ul class="ac-features">
+                    <li><i class="bi bi-check-circle-fill"></i> CRUD de productos</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Alertas de stock bajo</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Registro de compras</li>
+                </ul>
+            </div>
+            <a href="#" class="ac-cta">
+                <i class="bi bi-list-ul"></i> Ver Productos
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- CLIENTES -->
+        {% if es_gerente or es_admin %}
+        <div class="access-card ac-cyan">
+            <div class="ac-icon"><i class="bi bi-people"></i></div>
+            <div class="ac-body">
+                <p class="ac-title">Clientes</p>
+                <p class="ac-desc">Registra y gestiona la información de clientes naturales y jurídicos.</p>
+                <ul class="ac-features">
+                    <li><i class="bi bi-check-circle-fill"></i> Registro de CI / RIF</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Historial de compras</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Datos de contacto</li>
+                </ul>
+            </div>
+            <a href="{% url 'ventas:clientes' %}" class="ac-cta">
+                <i class="bi bi-person-plus"></i> Nuevo Cliente
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- REPORTES -->
+        {% if es_admin or es_gerente %}
+        <div class="access-card ac-amber">
+            <div class="ac-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="ac-body">
+                <p class="ac-title">Reportes</p>
+                <p class="ac-desc">Visualiza estadísticas de ventas, inventario y rendimiento de cajas.</p>
+                <ul class="ac-features">
+                    <li><i class="bi bi-check-circle-fill"></i> Ventas por día / cajero</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Productos más vendidos</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Cuadratura de cajas</li>
+                </ul>
+            </div>
+            <a href="#" class="ac-cta">
+                <i class="bi bi-bar-chart-line"></i> Ver Reportes
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- ADMINISTRACIÓN -->
+        {% if es_admin %}
+        <div class="access-card ac-red">
+            <div class="ac-icon"><i class="bi bi-gear-wide-connected"></i></div>
+            <div class="ac-body">
+                <p class="ac-title">Administración</p>
+                <p class="ac-desc">Gestiona empleados, roles, configuración del sistema y auditoría.</p>
+                <ul class="ac-features">
+                    <li><i class="bi bi-check-circle-fill"></i> CRUD de empleados</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Asignación de roles</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Logs de auditoría</li>
+                </ul>
+            </div>
+            <a href="/admin/" target="_blank" class="ac-cta">
+                <i class="bi bi-shield-lock"></i> Panel Admin
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ============================================================
+         ESTADÍSTICAS RÁPIDAS
+    ============================================================ -->
+    <div class="section-label">Resumen de hoy</div>
+    <div class="stats-grid">
+
+        {% if puede_gestionar_inventario %}
+        <div class="stat-card sc-amber">
+            <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="stat-label">Stock Bajo</div>
+            <div class="stat-value">{{ productos_bajo_stock|default:0 }}</div>
+            <p class="stat-sub">Productos que necesitan reposición inmediata.</p>
+            <a href="#" class="stat-link">Ver productos <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% endif %}
+
+        {% if puede_facturar %}
+        <div class="stat-card sc-blue">
+            <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+            <div class="stat-label">Facturas Hoy</div>
+            <div class="stat-value">{{ facturas_hoy|default:0 }}</div>
+            <p class="stat-sub">Facturas emitidas en tu caja hoy.</p>
+            <a href="#" class="stat-link">Ver historial <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% endif %}
+
+        {% if es_admin or es_gerente %}
+        <div class="stat-card sc-green">
+            <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+            <div class="stat-label">Ventas Hoy</div>
+            <div class="stat-value">{{ total_ventas_hoy|default:"0.00" }}</div>
+            <p class="stat-sub">Monto total facturado en todas las cajas.</p>
+            <a href="#" class="stat-link">Ver detalle <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ============================================================
+         NOTIFICACIONES
+    ============================================================ -->
+    {% if alertas %}
+    <div class="section-label">Notificaciones</div>
+    <div class="notif-card">
+        <div class="notif-header">
+            <i class="bi bi-bell-fill"></i>
+            Notificaciones recientes
+        </div>
+        <ul class="notif-list">
+            {% for alerta in alertas %}
+            <li class="notif-item">
+                <span>{{ alerta.mensaje }}</span>
+                <span class="notif-time">{{ alerta.fecha|date:"H:i" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Micro-lift en stat-cards al hover (refuerzo JS para táctil)
+    document.querySelectorAll('.stat-card, .access-card').forEach(card => {
+        card.addEventListener('pointerenter', () => card.style.willChange = 'transform');
+        card.addEventListener('pointerleave', () => card.style.willChange = '');
+    });
+});
+</script>
+{% endblock %}
